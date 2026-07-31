@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AssessmentAchievement;
 use App\Models\AcademicPeriod;
 use App\Models\ClassAssignment;
 use App\Models\Student;
@@ -58,7 +59,7 @@ class GuruTilawahProgressCrudTest extends TestCase
             ->assertSee('data-label-helper', false)
             ->assertSee('data-helper-text', false)
             ->assertDontSee('placeholder="Contoh:', false)
-            ->assertSeeText('جيد جداً — Jayyid Jiddan (80–89)')
+            ->assertSeeText('جيد جدا — Jayyid Jiddan: Nilai baik sekali, biasanya 80–89. Hafalan lancar dengan sedikit kesalahan.')
             ->assertDontSee('type="number"', false);
     }
 
@@ -105,6 +106,27 @@ class GuruTilawahProgressCrudTest extends TestCase
         }
 
         $this->assertDatabaseCount('tilawah_progress_records', 0);
+    }
+
+    public function test_all_arabic_achievement_values_are_valid_and_stored_unchanged(): void
+    {
+        $this->actingAs($this->teacher->user);
+
+        foreach (AssessmentAchievement::cases() as $index => $achievement) {
+            $this->post($this->storeUrl(), $this->payload([
+                'juz' => 'Juz '.($index + 1),
+                'fluency_achievement_category' => $achievement->value,
+                'tajwid_achievement_category' => $achievement->value,
+                'makhraj_achievement_category' => $achievement->value,
+            ]))->assertSessionDoesntHaveErrors();
+
+            $this->assertDatabaseHas('tilawah_progress_records', [
+                'juz' => 'Juz '.($index + 1),
+                'fluency_achievement_category' => $achievement->value,
+                'tajwid_achievement_category' => $achievement->value,
+                'makhraj_achievement_category' => $achievement->value,
+            ]);
+        }
     }
 
     public function test_required_fields_are_validated(): void
@@ -171,9 +193,9 @@ class GuruTilawahProgressCrudTest extends TestCase
         $this->actingAs($this->teacher->user)
             ->put($this->updateUrl($this->placement, $record), $this->payload([
                 'juz' => 'Juz Diperbarui',
-                'fluency_achievement_category' => 'mumtaz',
-                'tajwid_achievement_category' => 'jayyid_jiddan',
-                'makhraj_achievement_category' => 'jayyid',
+                'fluency_achievement_category' => AssessmentAchievement::Mumtaz->value,
+                'tajwid_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
+                'makhraj_achievement_category' => AssessmentAchievement::Jayyid->value,
                 'teacher_id' => $this->otherTeacher->id,
             ]))
             ->assertRedirect($this->detailUrl(['tab' => 'daily']))
@@ -181,9 +203,9 @@ class GuruTilawahProgressCrudTest extends TestCase
 
         $record->refresh();
         $this->assertSame('Juz Diperbarui', $record->juz);
-        $this->assertSame('mumtaz', $record->fluency_achievement_category);
-        $this->assertSame('jayyid_jiddan', $record->tajwid_achievement_category);
-        $this->assertSame('jayyid', $record->makhraj_achievement_category);
+        $this->assertSame(AssessmentAchievement::Mumtaz->value, $record->fluency_achievement_category);
+        $this->assertSame(AssessmentAchievement::JayyidJiddan->value, $record->tajwid_achievement_category);
+        $this->assertSame(AssessmentAchievement::Jayyid->value, $record->makhraj_achievement_category);
         $this->assertNull($record->fluency_score);
         $this->assertSame($this->teacher->id, $record->teacher_id);
     }
@@ -311,9 +333,9 @@ class GuruTilawahProgressCrudTest extends TestCase
             'assessment_date' => '2026-07-19',
             'juz' => 'Juz 3',
             'surah_or_description' => 'Al-Baqarah ayat 1-10',
-            'fluency_achievement_category' => 'mumtaz',
-            'tajwid_achievement_category' => 'jayyid_jiddan',
-            'makhraj_achievement_category' => 'jayyid',
+            'fluency_achievement_category' => AssessmentAchievement::Mumtaz->value,
+            'tajwid_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
+            'makhraj_achievement_category' => AssessmentAchievement::Jayyid->value,
         ], $overrides));
     }
 
@@ -324,9 +346,9 @@ class GuruTilawahProgressCrudTest extends TestCase
             'assessment_date' => '2026-07-19',
             'juz' => 'Juz 3',
             'surah_or_description' => 'Al-Baqarah ayat 1-10',
-            'fluency_achievement_category' => 'mumtaz',
-            'tajwid_achievement_category' => 'jayyid_jiddan',
-            'makhraj_achievement_category' => 'jayyid',
+            'fluency_achievement_category' => AssessmentAchievement::Mumtaz->value,
+            'tajwid_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
+            'makhraj_achievement_category' => AssessmentAchievement::Jayyid->value,
         ], $overrides);
     }
 

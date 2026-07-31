@@ -57,3 +57,61 @@
     --color-outline: #6c7a71;
     --color-tertiary-fixed-dim: #ffb95f;
 }
+
+.app-modal-panel {
+    width: calc(100vw - 48px) !important;
+    height: auto;
+    max-width: 960px !important;
+    max-height: calc(100dvh - 64px) !important;
+    margin-right: auto !important;
+    margin-left: auto !important;
+    overflow-y: auto;
+}
+
+.app-modal-panel.max-w-md {
+    max-width: 760px !important;
+}
+
+.app-modal-panel.max-w-lg,
+.app-modal-panel.max-w-xl {
+    max-width: 840px !important;
+}
+
+.app-modal-panel.max-w-2xl {
+    max-width: 1000px !important;
+}
+
+@media (min-width: 1280px) {
+    .app-modal-panel {
+        max-width: 1000px !important;
+    }
+
+    .app-modal-panel.max-w-md {
+        max-width: 800px !important;
+    }
+
+    .app-modal-panel.max-w-lg,
+    .app-modal-panel.max-w-xl {
+        max-width: 850px !important;
+    }
+
+    .app-modal-panel.max-w-2xl {
+        max-width: 1050px !important;
+    }
+}
+
+@media (max-width: 767px) {
+    .app-modal-panel,
+    .app-modal-panel.max-w-md,
+    .app-modal-panel.max-w-lg,
+    .app-modal-panel.max-w-xl,
+    .app-modal-panel.max-w-2xl {
+        width: calc(100vw - 24px) !important;
+        max-width: none !important;
+        max-height: calc(100dvh - 24px) !important;
+        margin-top: 12px !important;
+        margin-right: auto !important;
+        margin-bottom: 12px !important;
+        margin-left: auto !important;
+    }
+}

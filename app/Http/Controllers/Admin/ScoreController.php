@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\AssessmentAchievement;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Models\Student;
@@ -13,6 +14,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class ScoreController extends Controller
@@ -38,12 +40,21 @@ class ScoreController extends Controller
             ->pluck('student_id');
         $scoredStudents = (clone $studentQuery)->whereIn('id', $scoredStudentIds)->get();
         $taList = json_decode($settings['tahun_ajaran_list'] ?? '[]', true) ?: [];
+        $achievementOptions = AssessmentAchievement::formOptions();
 
-        return view('admin.scores.index', compact('students', 'settings', 'scoredStudents', 'taList'));
+        return view('admin.scores.index', compact(
+            'students',
+            'settings',
+            'scoredStudents',
+            'taList',
+            'achievementOptions',
+        ));
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $achievementValues = AssessmentAchievement::values();
+
         $validated = $request->validate([
             'student_id' => ['required', 'integer', 'exists:students,id'],
             'academic_year' => ['required', 'string', 'max:20'],
@@ -53,29 +64,29 @@ class ScoreController extends Controller
             'tahfidz.*.juz' => ['nullable', 'string', 'max:10'],
             'tahfidz.*.surah' => ['nullable', 'string', 'max:255'],
             'tahfidz.*.nilai_harian' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'tahfidz.*.prestasi_harian' => ['nullable', 'in:ممتاز,جيد جدا,جيد,مقبول,راسب'],
+            'tahfidz.*.prestasi_harian' => ['nullable', Rule::in($achievementValues)],
             'tahfidz.*.nilai_uts' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'tahfidz.*.prestasi_uts' => ['nullable', 'in:ممتاز,جيد جدا,جيد,مقبول,راسب'],
+            'tahfidz.*.prestasi_uts' => ['nullable', Rule::in($achievementValues)],
             'tilawah' => ['nullable', 'array', 'max:100'],
             'tilawah.*.juz' => ['nullable', 'string', 'max:10'],
             'tilawah.*.surah' => ['nullable', 'string', 'max:255'],
             'tilawah.*.kelancaran_nh' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'tilawah.*.kelancaran_ph' => ['nullable', 'in:ممتاز,جيد جدا,جيد,مقبول,راسب'],
+            'tilawah.*.kelancaran_ph' => ['nullable', Rule::in($achievementValues)],
             'tilawah.*.kelancaran_nuts' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'tilawah.*.kelancaran_puts' => ['nullable', 'in:ممتاز,جيد جدا,جيد,مقبول,راسب'],
+            'tilawah.*.kelancaran_puts' => ['nullable', Rule::in($achievementValues)],
             'tilawah.*.tajwid_nh' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'tilawah.*.tajwid_ph' => ['nullable', 'in:ممتاز,جيد جدا,جيد,مقبول,راسب'],
+            'tilawah.*.tajwid_ph' => ['nullable', Rule::in($achievementValues)],
             'tilawah.*.tajwid_nuts' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'tilawah.*.tajwid_puts' => ['nullable', 'in:ممتاز,جيد جدا,جيد,مقبول,راسب'],
+            'tilawah.*.tajwid_puts' => ['nullable', Rule::in($achievementValues)],
             'tilawah.*.makhroj_nh' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'tilawah.*.makhroj_ph' => ['nullable', 'in:ممتاز,جيد جدا,جيد,مقبول,راسب'],
+            'tilawah.*.makhroj_ph' => ['nullable', Rule::in($achievementValues)],
             'tilawah.*.makhroj_nuts' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'tilawah.*.makhroj_puts' => ['nullable', 'in:ممتاز,جيد جدا,جيد,مقبول,راسب'],
+            'tilawah.*.makhroj_puts' => ['nullable', Rule::in($achievementValues)],
             'tajwid_khusus' => ['nullable', 'array'],
             'tajwid_khusus.nilai_harian' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'tajwid_khusus.prestasi_harian' => ['nullable', 'in:ممتاز,جيد جدا,جيد,مقبول,راسب'],
+            'tajwid_khusus.prestasi_harian' => ['nullable', Rule::in($achievementValues)],
             'tajwid_khusus.nilai_uts' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'tajwid_khusus.prestasi_uts' => ['nullable', 'in:ممتاز,جيد جدا,جيد,مقبول,راسب'],
+            'tajwid_khusus.prestasi_uts' => ['nullable', Rule::in($achievementValues)],
         ]);
 
         $this->authorizeStudent($request, $validated);

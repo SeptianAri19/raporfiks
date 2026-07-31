@@ -55,11 +55,11 @@
                                 data-record-id="{{ $finalAssessment->id }}"
                                 data-context="{{ $record->assessment_date->format('d/m/Y').' · '.$record->juz.' — '.$record->surah_or_description }}"
                                 @if($material === 'tahfidz')
-                                    data-final-achievement-category="{{ $finalAssessment->final_achievement_category }}"
+                                    data-final-achievement-category="{{ \App\Enums\AssessmentAchievement::valueFor($finalAssessment->final_achievement_category) }}"
                                 @else
-                                    data-fluency-final-achievement-category="{{ $finalAssessment->fluency_final_achievement_category }}"
-                                    data-tajwid-final-achievement-category="{{ $finalAssessment->tajwid_final_achievement_category }}"
-                                    data-makhraj-final-achievement-category="{{ $finalAssessment->makhraj_final_achievement_category }}"
+                                    data-fluency-final-achievement-category="{{ \App\Enums\AssessmentAchievement::valueFor($finalAssessment->fluency_final_achievement_category) }}"
+                                    data-tajwid-final-achievement-category="{{ \App\Enums\AssessmentAchievement::valueFor($finalAssessment->tajwid_final_achievement_category) }}"
+                                    data-makhraj-final-achievement-category="{{ \App\Enums\AssessmentAchievement::valueFor($finalAssessment->makhraj_final_achievement_category) }}"
                                 @endif
                                 class="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary/10"
                             >
@@ -173,7 +173,7 @@
                     <select id="final_achievement_category" name="final_achievement_category" required class="w-full rounded-xl border-outline-variant text-sm focus:border-primary focus:ring-primary">
                         <option value="">Pilih prestasi</option>
                         @foreach($achievementOptions as $value => $label)
-                            <option value="{{ $value }}" @selected(old('final_achievement_category', $finalIsEditing ? $selectedFinal->final_achievement_category : '') === $value)>{{ $label }}</option>
+                            <option value="{{ $value }}" @selected(\App\Enums\AssessmentAchievement::valueFor(old('final_achievement_category', $finalIsEditing ? $selectedFinal->final_achievement_category : '')) === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
                     @error('final_achievement_category', 'tahfidzFinal')<p class="mt-1 text-sm font-medium text-error" data-final-validation-error>{{ $message }}</p>@enderror
@@ -193,7 +193,7 @@
                         <select id="{{ $finalAchievementCategoryField }}" name="{{ $finalAchievementCategoryField }}" required class="w-full rounded-xl border-outline-variant bg-white text-sm focus:border-primary focus:ring-primary">
                             <option value="">Pilih prestasi</option>
                             @foreach($achievementOptions as $value => $label)
-                                <option value="{{ $value }}" @selected(old($finalAchievementCategoryField, $finalIsEditing ? $selectedFinal->{$finalAchievementCategoryField} : '') === $value)>{{ $label }}</option>
+                                <option value="{{ $value }}" @selected(\App\Enums\AssessmentAchievement::valueFor(old($finalAchievementCategoryField, $finalIsEditing ? $selectedFinal->{$finalAchievementCategoryField} : '')) === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
                         @error($finalAchievementCategoryField, 'tilawahFinal')<p class="mt-1 text-sm font-medium text-error" data-final-validation-error>{{ $message }}</p>@enderror

@@ -158,7 +158,7 @@ class ReportPreviewTest extends TestCase
             ->assertSeeText('Juz 28 (Q.S At-Talaq – Al-Munafiqun)')
             ->assertDontSeeText('Juz 28 (Juz 28')
             ->assertSeeText('ممتاز')
-            ->assertSeeText('جيد جداً')
+            ->assertSeeText('جيد جدا')
             ->assertDontSeeText('TIDAK BOLEH MASUK PREVIEW');
 
         $groups = $this->reportData()['tahfidzGroups'];
@@ -166,12 +166,12 @@ class ReportPreviewTest extends TestCase
         $this->assertCount(2, $groups);
         $this->assertCount(3, $groups[0]['rows']);
         $this->assertSame('ممتاز', $groups[0]['rows'][0]['daily_achievement']);
-        $this->assertSame('جيد جداً', $groups[0]['rows'][0]['final_achievement']);
+        $this->assertSame('جيد جدا', $groups[0]['rows'][0]['final_achievement']);
         $this->assertSame('Juz 27 (Q.S Adz-Dzariyat)', $groups[0]['rows'][1]['competency']);
-        $this->assertSame('جيد جداً', $groups[0]['rows'][2]['daily_achievement']);
+        $this->assertSame('جيد جدا', $groups[0]['rows'][2]['daily_achievement']);
         $this->assertSame('-', $groups[0]['rows'][2]['final_achievement']);
         $this->assertCount(1, $groups[1]['rows']);
-        $this->assertSame('جيد جداً', $groups[1]['rows'][0]['daily_achievement']);
+        $this->assertSame('جيد جدا', $groups[1]['rows'][0]['daily_achievement']);
         $this->assertSame('ممتاز', $groups[1]['rows'][0]['final_achievement']);
         $this->assertSame([1, 2, 3, 4], collect($groups)->pluck('rows')->flatten(1)->pluck('number')->all());
     }
@@ -216,7 +216,7 @@ class ReportPreviewTest extends TestCase
             ->assertSeeText('Tajwid')
             ->assertSeeText('Makhraj')
             ->assertSeeText('ممتاز')
-            ->assertSeeText('جيد جداً')
+            ->assertSeeText('جيد جدا')
             ->assertSeeText('مقبول');
 
         $groups = $this->reportData()['tilawahGroups'];
@@ -224,10 +224,10 @@ class ReportPreviewTest extends TestCase
         $this->assertCount(3, $groups);
         $this->assertCount(3, $groups[0]['rows']);
         $this->assertSame(['Kelancaran', 'Tajwid', 'Makhraj'], collect($groups[0]['rows'])->pluck('component')->all());
-        $this->assertSame('جيد جداً', $groups[0]['rows'][0]['daily_achievement']);
+        $this->assertSame('جيد جدا', $groups[0]['rows'][0]['daily_achievement']);
         $this->assertSame('ممتاز', $groups[0]['rows'][0]['final_achievement']);
         $this->assertCount(3, $groups[1]['rows']);
-        $this->assertSame('جيد جداً', $groups[1]['rows'][0]['daily_achievement']);
+        $this->assertSame('جيد جدا', $groups[1]['rows'][0]['daily_achievement']);
         $this->assertSame('ممتاز', $groups[1]['rows'][0]['final_achievement']);
         $this->assertCount(3, $groups[2]['rows']);
         $this->assertSame('جيد', $groups[2]['rows'][0]['daily_achievement']);

@@ -46,10 +46,6 @@
         display: none;
     }
 
-    .app-modal-panel {
-        max-width: calc(100vw - 2rem);
-    }
-
     @media (max-width: 767px) {
         .app-sidebar {
             display: flex !important;
@@ -121,14 +117,6 @@
 
         .app-modal {
             padding: .75rem !important;
-        }
-
-        .app-modal-panel {
-            max-width: calc(100vw - 1.5rem) !important;
-            max-height: calc(100dvh - 1.5rem) !important;
-            margin-top: .75rem !important;
-            margin-bottom: .75rem !important;
-            overflow-y: auto;
         }
 
         .app-modal-footer {

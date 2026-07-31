@@ -114,7 +114,10 @@
                     <div>
                         <label class="block text-sm font-bold text-on-surface mb-2">Prestasi Harian</label>
                         <select name="tajwid_khusus[prestasi_harian]" class="w-full border-outline-variant rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary">
-                            <option value="">Pilih</option><option value="ممتاز">ممتاز</option><option value="جيد جدا">جيد جدا</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="راسب">راسب</option>
+                            <option value="">Pilih</option>
+                            @foreach($achievementOptions as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
                         </select>
                     </div>
                     <div>
@@ -124,7 +127,10 @@
                     <div>
                         <label class="block text-sm font-bold text-on-surface mb-2">Prestasi UTS</label>
                         <select name="tajwid_khusus[prestasi_uts]" class="w-full border-outline-variant rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-primary">
-                            <option value="">Pilih</option><option value="ممتاز">ممتاز</option><option value="جيد جدا">جيد جدا</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="راسب">راسب</option>
+                            <option value="">Pilih</option>
+                            @foreach($achievementOptions as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                            @endforeach
                         </select>
                     </div>
                 </div>
@@ -185,9 +191,9 @@
         </div>
         <div class="grid grid-cols-1 gap-4 pr-0 sm:grid-cols-2 md:grid-cols-4 md:pr-12">
             <div><label class="block text-xs font-bold text-on-surface mb-1">Nilai Harian</label><input type="number" name="tahfidz[__INDEX__][nilai_harian]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary"></div>
-            <div><label class="block text-xs font-bold text-on-surface mb-1">Prestasi Harian</label><select name="tahfidz[__INDEX__][prestasi_harian]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary"><option value="">Pilih</option><option value="ممتاز">ممتاز</option><option value="جيد جدا">جيد جدا</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="راسب">راسب</option></select></div>
+            <div><label class="block text-xs font-bold text-on-surface mb-1">Prestasi Harian</label><select name="tahfidz[__INDEX__][prestasi_harian]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary"><option value="">Pilih</option>@foreach($achievementOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div>
             <div><label class="block text-xs font-bold text-on-surface mb-1">Nilai UTS</label><input type="number" name="tahfidz[__INDEX__][nilai_uts]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary"></div>
-            <div><label class="block text-xs font-bold text-on-surface mb-1">Prestasi UTS</label><select name="tahfidz[__INDEX__][prestasi_uts]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary"><option value="">Pilih</option><option value="ممتاز">ممتاز</option><option value="جيد جدا">جيد جدا</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="راسب">راسب</option></select></div>
+            <div><label class="block text-xs font-bold text-on-surface mb-1">Prestasi UTS</label><select name="tahfidz[__INDEX__][prestasi_uts]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-primary"><option value="">Pilih</option>@foreach($achievementOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></div>
         </div>
     </div>
 </template>
@@ -214,23 +220,23 @@
                     <tr>
                         <td class="p-3 font-bold text-xs text-on-surface">Kelancaran</td>
                         <td class="p-3 text-center"><input type="number" name="tilawah[__INDEX__][kelancaran_nh]" class="w-24 border-outline-variant rounded-lg px-3 py-1.5 text-sm text-center mx-auto"></td>
-                        <td class="p-3"><select name="tilawah[__INDEX__][kelancaran_ph]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option><option value="ممتاز">ممتاز</option><option value="جيد جدا">جيد جدا</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="راسب">راسب</option></select></td>
+                        <td class="p-3"><select name="tilawah[__INDEX__][kelancaran_ph]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option>@foreach($achievementOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></td>
                         <td class="p-3 text-center"><input type="number" name="tilawah[__INDEX__][kelancaran_nuts]" class="w-24 border-outline-variant rounded-lg px-3 py-1.5 text-sm text-center mx-auto"></td>
-                        <td class="p-3"><select name="tilawah[__INDEX__][kelancaran_puts]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option><option value="ممتاز">ممتاز</option><option value="جيد جدا">جيد جدا</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="راسب">راسب</option></select></td>
+                        <td class="p-3"><select name="tilawah[__INDEX__][kelancaran_puts]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option>@foreach($achievementOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></td>
                     </tr>
                     <tr>
                         <td class="p-3 font-bold text-xs text-on-surface">Tajwid</td>
                         <td class="p-3 text-center"><input type="number" name="tilawah[__INDEX__][tajwid_nh]" class="w-24 border-outline-variant rounded-lg px-3 py-1.5 text-sm text-center mx-auto"></td>
-                        <td class="p-3"><select name="tilawah[__INDEX__][tajwid_ph]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option><option value="ممتاز">ممتاز</option><option value="جيد جدا">جيد جدا</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="راسب">راسب</option></select></td>
+                        <td class="p-3"><select name="tilawah[__INDEX__][tajwid_ph]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option>@foreach($achievementOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></td>
                         <td class="p-3 text-center"><input type="number" name="tilawah[__INDEX__][tajwid_nuts]" class="w-24 border-outline-variant rounded-lg px-3 py-1.5 text-sm text-center mx-auto"></td>
-                        <td class="p-3"><select name="tilawah[__INDEX__][tajwid_puts]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option><option value="ممتاز">ممتاز</option><option value="جيد جدا">جيد جدا</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="راسب">راسب</option></select></td>
+                        <td class="p-3"><select name="tilawah[__INDEX__][tajwid_puts]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option>@foreach($achievementOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></td>
                     </tr>
                     <tr>
                         <td class="p-3 font-bold text-xs text-on-surface">Makhroj</td>
                         <td class="p-3 text-center"><input type="number" name="tilawah[__INDEX__][makhroj_nh]" class="w-24 border-outline-variant rounded-lg px-3 py-1.5 text-sm text-center mx-auto"></td>
-                        <td class="p-3"><select name="tilawah[__INDEX__][makhroj_ph]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option><option value="ممتاز">ممتاز</option><option value="جيد جدا">جيد جدا</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="راسب">راسب</option></select></td>
+                        <td class="p-3"><select name="tilawah[__INDEX__][makhroj_ph]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option>@foreach($achievementOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></td>
                         <td class="p-3 text-center"><input type="number" name="tilawah[__INDEX__][makhroj_nuts]" class="w-24 border-outline-variant rounded-lg px-3 py-1.5 text-sm text-center mx-auto"></td>
-                        <td class="p-3"><select name="tilawah[__INDEX__][makhroj_puts]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option><option value="ممتاز">ممتاز</option><option value="جيد جدا">جيد جدا</option><option value="جيد">جيد</option><option value="مقبول">مقبول</option><option value="راسب">راسب</option></select></td>
+                        <td class="p-3"><select name="tilawah[__INDEX__][makhroj_puts]" class="w-full border-outline-variant rounded-lg px-3 py-1.5 text-sm"><option value="">Pilih</option>@foreach($achievementOptions as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select></td>
                     </tr>
                 </tbody>
             </table>

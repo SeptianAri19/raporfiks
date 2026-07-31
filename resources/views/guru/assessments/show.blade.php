@@ -123,7 +123,7 @@
                                     data-assessment-date="{{ $record->assessment_date->toDateString() }}"
                                     data-juz="{{ $record->juz }}"
                                     data-description="{{ $record->surah_or_description }}"
-                                    data-daily-achievement-category="{{ $record->daily_achievement_category }}"
+                                    data-daily-achievement-category="{{ \App\Enums\AssessmentAchievement::valueFor($record->daily_achievement_category) }}"
                                     class="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary/10"
                                 >
                                     <span class="material-symbols-outlined text-lg">edit</span>
@@ -171,9 +171,9 @@
                                         data-assessment-date="{{ $record->assessment_date->toDateString() }}"
                                         data-juz="{{ $record->juz }}"
                                         data-description="{{ $record->surah_or_description }}"
-                                        data-fluency-achievement-category="{{ $record->fluency_achievement_category }}"
-                                        data-tajwid-achievement-category="{{ $record->tajwid_achievement_category }}"
-                                        data-makhraj-achievement-category="{{ $record->makhraj_achievement_category }}"
+                                        data-fluency-achievement-category="{{ \App\Enums\AssessmentAchievement::valueFor($record->fluency_achievement_category) }}"
+                                        data-tajwid-achievement-category="{{ \App\Enums\AssessmentAchievement::valueFor($record->tajwid_achievement_category) }}"
+                                        data-makhraj-achievement-category="{{ \App\Enums\AssessmentAchievement::valueFor($record->makhraj_achievement_category) }}"
                                         class="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary/10"
                                     >
                                         <span class="material-symbols-outlined text-lg">edit</span>
@@ -290,7 +290,7 @@
                         <select id="daily_achievement_category" name="daily_achievement_category" required class="w-full rounded-xl border-outline-variant text-sm focus:border-primary focus:ring-primary">
                             <option value="">Pilih prestasi</option>
                             @foreach($achievementOptions as $value => $label)
-                                <option value="{{ $value }}" @selected(old('daily_achievement_category', $editingRecord?->daily_achievement_category) === $value)>{{ $label }}</option>
+                                <option value="{{ $value }}" @selected(\App\Enums\AssessmentAchievement::valueFor(old('daily_achievement_category', $editingRecord?->daily_achievement_category)) === $value)>{{ $label }}</option>
                             @endforeach
                         </select>
                         @error('daily_achievement_category')
@@ -381,7 +381,7 @@
                             <select id="tilawah_{{ $achievementCategoryField }}" name="{{ $achievementCategoryField }}" required class="w-full rounded-xl border-outline-variant bg-white text-sm focus:border-primary focus:ring-primary">
                                 <option value="">Pilih prestasi</option>
                                 @foreach($achievementOptions as $value => $label)
-                                    <option value="{{ $value }}" @selected(old($achievementCategoryField, $editingRecord?->{$achievementCategoryField}) === $value)>{{ $label }}</option>
+                                    <option value="{{ $value }}" @selected(\App\Enums\AssessmentAchievement::valueFor(old($achievementCategoryField, $editingRecord?->{$achievementCategoryField})) === $value)>{{ $label }}</option>
                                 @endforeach
                             </select>
                             @error($achievementCategoryField)

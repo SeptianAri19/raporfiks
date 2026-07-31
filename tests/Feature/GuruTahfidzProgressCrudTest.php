@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AssessmentAchievement;
 use App\Models\AcademicPeriod;
 use App\Models\ClassAssignment;
 use App\Models\Student;
@@ -56,7 +57,8 @@ class GuruTahfidzProgressCrudTest extends TestCase
             ->assertSee('data-label-helper', false)
             ->assertSee('data-helper-text', false)
             ->assertDontSee('placeholder="Contoh:', false)
-            ->assertSeeText('ممتاز — Mumtaz (90–100)')
+            ->assertSeeText('ممتاز — Mumtaz: Nilai tertinggi atau istimewa, biasanya 90–100. Hafalan sangat lancar dan minim kesalahan.')
+            ->assertSeeText('ناقص — Naqish: Nilai belum memenuhi standar, biasanya di bawah 60. Memerlukan bimbingan dan pengulangan hafalan.')
             ->assertDontSee('type="number"', false);
     }
 
@@ -102,6 +104,77 @@ class GuruTahfidzProgressCrudTest extends TestCase
         $this->assertDatabaseCount('tahfidz_progress_records', 0);
     }
 
+    public function test_legacy_rasib_value_is_not_accepted_for_new_input(): void
+    {
+        $this->actingAs($this->teacher->user)
+            ->from($this->detailUrl())
+            ->post($this->storeUrl(), $this->payload([
+                'daily_achievement_category' => 'راسب',
+            ]))
+            ->assertRedirect($this->detailUrl())
+            ->assertSessionHasErrors(['daily_achievement_category']);
+
+        $this->assertDatabaseCount('tahfidz_progress_records', 0);
+    }
+
+    public function test_all_arabic_achievement_values_are_valid_and_stored_unchanged(): void
+    {
+        $this->actingAs($this->teacher->user);
+
+        foreach (AssessmentAchievement::cases() as $index => $achievement) {
+            $this->post($this->storeUrl(), $this->payload([
+                'juz' => 'Juz '.($index + 1),
+                'daily_achievement_category' => $achievement->value,
+            ]))->assertSessionDoesntHaveErrors();
+
+            $this->assertDatabaseHas('tahfidz_progress_records', [
+                'juz' => 'Juz '.($index + 1),
+                'daily_achievement_category' => $achievement->value,
+            ]);
+        }
+    }
+
+    public function test_legacy_latin_record_is_displayed_and_normalized_for_editing(): void
+    {
+        $record = $this->createRecord($this->placement, $this->teacher, [
+            'daily_achievement_category' => 'jayyid_jiddan',
+        ]);
+
+        $this->actingAs($this->teacher->user)
+            ->get($this->detailUrl())
+            ->assertOk()
+            ->assertSeeText('جيد جدا')
+            ->assertSee('data-daily-achievement-category="جيد جدا"', false);
+
+        $this->put($this->updateUrl($this->placement, $record), $this->payload([
+            'daily_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
+        ]))->assertSessionDoesntHaveErrors();
+
+        $this->assertSame(AssessmentAchievement::JayyidJiddan->value, $record->fresh()->daily_achievement_category);
+    }
+
+    public function test_legacy_rasib_record_is_displayed_and_normalized_for_editing(): void
+    {
+        $record = $this->createRecord($this->placement, $this->teacher, [
+            'daily_achievement_category' => 'راسب',
+        ]);
+
+        $this->actingAs($this->teacher->user)
+            ->get($this->detailUrl())
+            ->assertOk()
+            ->assertSeeText(AssessmentAchievement::Naqish->arabic())
+            ->assertSee(
+                'data-daily-achievement-category="'.AssessmentAchievement::Naqish->value.'"',
+                false,
+            );
+
+        $this->put($this->updateUrl($this->placement, $record), $this->payload([
+            'daily_achievement_category' => AssessmentAchievement::Naqish->value,
+        ]))->assertSessionDoesntHaveErrors();
+
+        $this->assertSame(AssessmentAchievement::Naqish->value, $record->fresh()->daily_achievement_category);
+    }
+
     public function test_required_fields_are_validated(): void
     {
         $this->actingAs($this->teacher->user)
@@ -120,6 +193,21 @@ class GuruTahfidzProgressCrudTest extends TestCase
                 'surah_or_description',
                 'daily_achievement_category',
             ]);
+    }
+
+    public function test_achievement_input_is_preserved_after_validation_error(): void
+    {
+        $this->actingAs($this->teacher->user)
+            ->from($this->detailUrl())
+            ->post($this->storeUrl(), $this->payload([
+                'juz' => '',
+                'daily_achievement_category' => AssessmentAchievement::Naqish->value,
+            ]))
+            ->assertSessionHasErrors(['juz'])
+            ->assertSessionHasInput(
+                'daily_achievement_category',
+                AssessmentAchievement::Naqish->value,
+            );
     }
 
     public function test_history_is_ordered_by_latest_date_then_latest_creation(): void
@@ -162,7 +250,7 @@ class GuruTahfidzProgressCrudTest extends TestCase
         $this->actingAs($this->teacher->user)
             ->put($this->updateUrl($this->placement, $record), $this->payload([
                 'juz' => 'Juz Diperbarui',
-                'daily_achievement_category' => 'mumtaz',
+                'daily_achievement_category' => AssessmentAchievement::Mumtaz->value,
                 'teacher_id' => $this->otherTeacher->id,
             ]))
             ->assertRedirect($this->detailUrl(['tab' => 'daily']))
@@ -170,7 +258,7 @@ class GuruTahfidzProgressCrudTest extends TestCase
 
         $record->refresh();
         $this->assertSame('Juz Diperbarui', $record->juz);
-        $this->assertSame('mumtaz', $record->daily_achievement_category);
+        $this->assertSame(AssessmentAchievement::Mumtaz->value, $record->daily_achievement_category);
         $this->assertNull($record->daily_score);
         $this->assertSame($this->teacher->id, $record->teacher_id);
     }
@@ -299,7 +387,7 @@ class GuruTahfidzProgressCrudTest extends TestCase
             'assessment_date' => '2026-07-19',
             'juz' => 'Juz 30',
             'surah_or_description' => 'An-Naba ayat 1-20',
-            'daily_achievement_category' => 'jayyid_jiddan',
+            'daily_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
         ], $overrides));
     }
 
@@ -310,7 +398,7 @@ class GuruTahfidzProgressCrudTest extends TestCase
             'assessment_date' => '2026-07-19',
             'juz' => 'Juz 30',
             'surah_or_description' => 'An-Naba ayat 1-20',
-            'daily_achievement_category' => 'jayyid_jiddan',
+            'daily_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
         ], $overrides);
     }
 

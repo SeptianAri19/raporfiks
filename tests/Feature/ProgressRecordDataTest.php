@@ -108,17 +108,42 @@ class ProgressRecordDataTest extends TestCase
         ]));
     }
 
-    public function test_achievement_mapping_has_stable_codes_arabic_labels_and_teacher_guides(): void
+    public function test_achievement_mapping_uses_arabic_values_and_configured_teacher_guides(): void
     {
         $this->assertSame(
-            ['mumtaz', 'jayyid_jiddan', 'jayyid', 'maqbul'],
+            ['ممتاز', 'جيد جدا', 'جيد', 'مقبول', 'ناقص'],
             AssessmentAchievement::values(),
         );
         $this->assertSame('ممتاز', AssessmentAchievement::Mumtaz->arabic());
-        $this->assertSame('جيد جداً', AssessmentAchievement::JayyidJiddan->arabic());
+        $this->assertSame('جيد جدا', AssessmentAchievement::JayyidJiddan->arabic());
         $this->assertSame('جيد', AssessmentAchievement::Jayyid->arabic());
         $this->assertSame('مقبول', AssessmentAchievement::Maqbul->arabic());
-        $this->assertSame('ممتاز — Mumtaz (90–100)', AssessmentAchievement::Mumtaz->guide());
+        $this->assertSame('ناقص', AssessmentAchievement::Naqish->arabic());
+        $this->assertSame('Mumtaz', AssessmentAchievement::Mumtaz->latin());
+        $this->assertSame('Jayyid Jiddan', AssessmentAchievement::JayyidJiddan->latin());
+        $this->assertSame('Jayyid', AssessmentAchievement::Jayyid->latin());
+        $this->assertSame('Maqbul', AssessmentAchievement::Maqbul->latin());
+        $this->assertSame('Naqish', AssessmentAchievement::Naqish->latin());
+        $this->assertSame(
+            'ممتاز — Mumtaz: Nilai tertinggi atau istimewa, biasanya 90–100. Hafalan sangat lancar dan minim kesalahan.',
+            AssessmentAchievement::Mumtaz->guide(),
+        );
+        $this->assertSame(
+            'Nilai baik sekali, biasanya 80–89. Hafalan lancar dengan sedikit kesalahan.',
+            AssessmentAchievement::JayyidJiddan->description(),
+        );
+        $this->assertSame(
+            'Nilai baik, biasanya 70–79. Hafalan cukup lancar, tetapi masih memerlukan beberapa perbaikan.',
+            AssessmentAchievement::Jayyid->description(),
+        );
+        $this->assertSame(
+            'Nilai cukup, biasanya 60–69. Hafalan memenuhi standar minimum, tetapi masih memerlukan banyak perbaikan.',
+            AssessmentAchievement::Maqbul->description(),
+        );
+        $this->assertSame(
+            'Nilai belum memenuhi standar, biasanya di bawah 60. Memerlukan bimbingan dan pengulangan hafalan.',
+            AssessmentAchievement::Naqish->description(),
+        );
     }
 
     public function test_legacy_conversion_uses_numeric_ranges_but_does_not_guess_free_text(): void
@@ -136,6 +161,11 @@ class ProgressRecordDataTest extends TestCase
             AssessmentAchievement::Jayyid,
             AssessmentAchievement::fromLegacy('jayyid', null),
         );
+        $this->assertSame(
+            AssessmentAchievement::Naqish,
+            AssessmentAchievement::fromLegacy('راسب', null),
+        );
+        $this->assertSame('جيد جدا', AssessmentAchievement::valueFor('jayyid_jiddan'));
         $this->assertNull(AssessmentAchievement::fromLegacy('Baik sekali', null));
         $this->assertNull(AssessmentAchievement::fromLegacy(null, null));
     }

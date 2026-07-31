@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\AssessmentAchievement;
 use App\Models\AcademicPeriod;
 use App\Models\ClassAssignment;
 use App\Models\Student;
@@ -68,7 +69,7 @@ class GuruFinalAssessmentTest extends TestCase
         $this->assertSame($this->tahfidzProgress->id, $assessment->tahfidz_progress_record_id);
         $this->assertSame($this->placement->id, $assessment->student_placement_id);
         $this->assertSame($this->teacher->id, $assessment->teacher_id);
-        $this->assertSame('jayyid_jiddan', $assessment->final_achievement_category);
+        $this->assertSame(AssessmentAchievement::JayyidJiddan->value, $assessment->final_achievement_category);
         $this->assertNull($assessment->final_score);
         $this->assertSame($this->tahfidzProgress->id, $assessment->progressRecord->id);
     }
@@ -79,7 +80,9 @@ class GuruFinalAssessmentTest extends TestCase
             ->post($this->tahfidzStoreUrl(), $this->tahfidzPayload())
             ->assertRedirect();
 
-        $this->post($this->tahfidzStoreUrl(), $this->tahfidzPayload(['final_achievement_category' => 'mumtaz']))
+        $this->post($this->tahfidzStoreUrl(), $this->tahfidzPayload([
+            'final_achievement_category' => AssessmentAchievement::Mumtaz->value,
+        ]))
             ->assertSessionHasErrors(['tahfidz_progress_record_id'], null, 'tahfidzFinal');
 
         $this->assertDatabaseCount('tahfidz_final_assessments', 1);
@@ -102,13 +105,13 @@ class GuruFinalAssessmentTest extends TestCase
             'tahfidz_progress_record_id' => $this->tahfidzProgress->id,
             'student_placement_id' => $this->placement->id,
             'teacher_id' => $this->teacher->id,
-            'final_achievement_category' => 'jayyid',
+            'final_achievement_category' => AssessmentAchievement::Jayyid->value,
         ]);
         TahfidzFinalAssessment::create([
             'tahfidz_progress_record_id' => $secondTahfidzProgress->id,
             'student_placement_id' => $this->placement->id,
             'teacher_id' => $this->teacher->id,
-            'final_achievement_category' => 'mumtaz',
+            'final_achievement_category' => AssessmentAchievement::Mumtaz->value,
         ]);
 
         TilawahFinalAssessment::create([
@@ -137,7 +140,7 @@ class GuruFinalAssessmentTest extends TestCase
 
         $this->actingAs($this->teacher->user)
             ->put($this->tahfidzUpdateUrl($assessment), [
-                'final_achievement_category' => 'mumtaz',
+                'final_achievement_category' => AssessmentAchievement::Mumtaz->value,
                 'tahfidz_progress_record_id' => $otherProgress->id,
                 'teacher_id' => $this->otherTeacher->id,
                 'student_placement_id' => $this->otherPlacement->id,
@@ -145,7 +148,7 @@ class GuruFinalAssessmentTest extends TestCase
             ->assertRedirect();
 
         $assessment->refresh();
-        $this->assertSame('mumtaz', $assessment->final_achievement_category);
+        $this->assertSame(AssessmentAchievement::Mumtaz->value, $assessment->final_achievement_category);
         $this->assertSame($this->tahfidzProgress->id, $assessment->tahfidz_progress_record_id);
         $this->assertSame($this->placement->id, $assessment->student_placement_id);
         $this->assertSame($this->teacher->id, $assessment->teacher_id);
@@ -196,9 +199,9 @@ class GuruFinalAssessmentTest extends TestCase
         $this->assertSame($this->tilawahProgress->id, $assessment->tilawah_progress_record_id);
         $this->assertSame($this->placement->id, $assessment->student_placement_id);
         $this->assertSame($this->teacher->id, $assessment->teacher_id);
-        $this->assertSame('mumtaz', $assessment->fluency_final_achievement_category);
-        $this->assertSame('jayyid_jiddan', $assessment->tajwid_final_achievement_category);
-        $this->assertSame('jayyid', $assessment->makhraj_final_achievement_category);
+        $this->assertSame(AssessmentAchievement::Mumtaz->value, $assessment->fluency_final_achievement_category);
+        $this->assertSame(AssessmentAchievement::JayyidJiddan->value, $assessment->tajwid_final_achievement_category);
+        $this->assertSame(AssessmentAchievement::Jayyid->value, $assessment->makhraj_final_achievement_category);
         $this->assertNull($assessment->fluency_final_score);
     }
 
@@ -208,12 +211,12 @@ class GuruFinalAssessmentTest extends TestCase
 
         $this->actingAs($this->teacher->user)
             ->put($this->tilawahUpdateUrl($assessment), $this->tilawahPayload([
-                'tajwid_final_achievement_category' => 'mumtaz',
+                'tajwid_final_achievement_category' => AssessmentAchievement::Mumtaz->value,
                 'tilawah_progress_record_id' => 999999,
             ]))
             ->assertRedirect();
 
-        $this->assertSame('mumtaz', $assessment->fresh()->tajwid_final_achievement_category);
+        $this->assertSame(AssessmentAchievement::Mumtaz->value, $assessment->fresh()->tajwid_final_achievement_category);
         $this->assertSame($this->tilawahProgress->id, $assessment->fresh()->tilawah_progress_record_id);
 
         $this->delete(route('guru.assessments.tilawah-progress.destroy', [
@@ -251,7 +254,7 @@ class GuruFinalAssessmentTest extends TestCase
         $this->actingAs($this->teacher->user)
             ->post($this->tahfidzStoreUrl(), [
                 'tilawah_progress_record_id' => $this->tilawahProgress->id,
-                'final_achievement_category' => 'mumtaz',
+                'final_achievement_category' => AssessmentAchievement::Mumtaz->value,
             ])
             ->assertSessionHasErrors(['tahfidz_progress_record_id'], null, 'tahfidzFinal');
 
@@ -291,6 +294,47 @@ class GuruFinalAssessmentTest extends TestCase
         }
     }
 
+    public function test_all_arabic_achievement_values_are_valid_for_final_assessments(): void
+    {
+        $this->actingAs($this->teacher->user);
+
+        foreach (AssessmentAchievement::cases() as $index => $achievement) {
+            $tahfidzProgress = $this->createTahfidzProgress(
+                $this->placement,
+                $this->teacher,
+                ['juz' => 'Tahfidz '.($index + 1)],
+            );
+            $tilawahProgress = $this->createTilawahProgress(
+                $this->placement,
+                $this->teacher,
+                ['juz' => 'Tilawah '.($index + 1)],
+            );
+
+            $this->post($this->tahfidzStoreUrl(), [
+                'tahfidz_progress_record_id' => $tahfidzProgress->id,
+                'final_achievement_category' => $achievement->value,
+            ])->assertSessionDoesntHaveErrors();
+
+            $this->post($this->tilawahStoreUrl(), [
+                'tilawah_progress_record_id' => $tilawahProgress->id,
+                'fluency_final_achievement_category' => $achievement->value,
+                'tajwid_final_achievement_category' => $achievement->value,
+                'makhraj_final_achievement_category' => $achievement->value,
+            ])->assertSessionDoesntHaveErrors();
+
+            $this->assertDatabaseHas('tahfidz_final_assessments', [
+                'tahfidz_progress_record_id' => $tahfidzProgress->id,
+                'final_achievement_category' => $achievement->value,
+            ]);
+            $this->assertDatabaseHas('tilawah_final_assessments', [
+                'tilawah_progress_record_id' => $tilawahProgress->id,
+                'fluency_final_achievement_category' => $achievement->value,
+                'tajwid_final_achievement_category' => $achievement->value,
+                'makhraj_final_achievement_category' => $achievement->value,
+            ]);
+        }
+    }
+
     public function test_final_tab_lists_read_only_progress_and_only_final_inputs(): void
     {
         $this->createTilawahFinal();
@@ -305,7 +349,7 @@ class GuruFinalAssessmentTest extends TestCase
             ->assertDontSeeText('Nilai Perkembangan')
             ->assertDontSeeText('Nilai Akhir Kelancaran')
             ->assertSeeText('Prestasi Akhir Makhraj')
-            ->assertSeeText('مقبول — Maqbul (0–69)')
+            ->assertSeeText('مقبول — Maqbul: Nilai cukup, biasanya 60–69. Hafalan memenuhi standar minimum, tetapi masih memerlukan banyak perbaikan.')
             ->assertDontSeeText('Materi aktif')
             ->assertDontSeeText('Guru Pencatat')
             ->assertSee('class="detail-field"', false)
@@ -418,7 +462,7 @@ class GuruFinalAssessmentTest extends TestCase
             'tahfidz_progress_record_id' => $this->tahfidzProgress->id,
             'student_placement_id' => $this->placement->id,
             'teacher_id' => $this->teacher->id,
-            'final_achievement_category' => 'jayyid_jiddan',
+            'final_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
         ]);
     }
 
@@ -438,7 +482,7 @@ class GuruFinalAssessmentTest extends TestCase
             'assessment_date' => '2026-07-19',
             'juz' => 'Juz 30',
             'surah_or_description' => 'An-Naba',
-            'daily_achievement_category' => 'jayyid_jiddan',
+            'daily_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
         ];
     }
 
@@ -448,9 +492,9 @@ class GuruFinalAssessmentTest extends TestCase
             'assessment_date' => '2026-07-19',
             'juz' => 'Juz 3',
             'surah_or_description' => 'Al-Baqarah',
-            'fluency_achievement_category' => 'jayyid_jiddan',
-            'tajwid_achievement_category' => 'jayyid',
-            'makhraj_achievement_category' => 'maqbul',
+            'fluency_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
+            'tajwid_achievement_category' => AssessmentAchievement::Jayyid->value,
+            'makhraj_achievement_category' => AssessmentAchievement::Maqbul->value,
         ];
     }
 
@@ -458,7 +502,7 @@ class GuruFinalAssessmentTest extends TestCase
     {
         return array_merge([
             'tahfidz_progress_record_id' => $this->tahfidzProgress->id,
-            'final_achievement_category' => 'jayyid_jiddan',
+            'final_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
         ], $overrides);
     }
 
@@ -466,9 +510,9 @@ class GuruFinalAssessmentTest extends TestCase
     {
         return array_merge([
             'tilawah_progress_record_id' => $this->tilawahProgress->id,
-            'fluency_final_achievement_category' => 'mumtaz',
-            'tajwid_final_achievement_category' => 'jayyid_jiddan',
-            'makhraj_final_achievement_category' => 'jayyid',
+            'fluency_final_achievement_category' => AssessmentAchievement::Mumtaz->value,
+            'tajwid_final_achievement_category' => AssessmentAchievement::JayyidJiddan->value,
+            'makhraj_final_achievement_category' => AssessmentAchievement::Jayyid->value,
         ], $overrides);
     }
 

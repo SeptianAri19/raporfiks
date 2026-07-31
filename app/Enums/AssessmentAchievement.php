@@ -4,44 +4,35 @@ namespace App\Enums;
 
 enum AssessmentAchievement: string
 {
-    case Mumtaz = 'mumtaz';
-    case JayyidJiddan = 'jayyid_jiddan';
-    case Jayyid = 'jayyid';
-    case Maqbul = 'maqbul';
+    case Mumtaz = 'ممتاز';
+    case JayyidJiddan = 'جيد جدا';
+    case Jayyid = 'جيد';
+    case Maqbul = 'مقبول';
+    case Naqish = 'ناقص';
 
     public function arabic(): string
     {
-        return match ($this) {
-            self::Mumtaz => 'ممتاز',
-            self::JayyidJiddan => 'جيد جداً',
-            self::Jayyid => 'جيد',
-            self::Maqbul => 'مقبول',
-        };
+        return $this->value;
     }
 
     public function latin(): string
     {
-        return match ($this) {
-            self::Mumtaz => 'Mumtaz',
-            self::JayyidJiddan => 'Jayyid Jiddan',
-            self::Jayyid => 'Jayyid',
-            self::Maqbul => 'Maqbul',
-        };
+        return $this->definition()['label'];
     }
 
     public function range(): string
     {
-        return match ($this) {
-            self::Mumtaz => '90–100',
-            self::JayyidJiddan => '80–89',
-            self::Jayyid => '70–79',
-            self::Maqbul => '0–69',
-        };
+        return $this->definition()['range'];
+    }
+
+    public function description(): string
+    {
+        return $this->definition()['description'];
     }
 
     public function guide(): string
     {
-        return $this->arabic().' — '.$this->latin().' ('.$this->range().')';
+        return $this->arabic().' — '.$this->latin().': '.$this->description();
     }
 
     /**
@@ -68,17 +59,20 @@ enum AssessmentAchievement: string
 
     public static function arabicFor(?string $value): string
     {
-        return self::tryFrom((string) $value)?->arabic() ?? '-';
+        return self::fromStored($value)?->arabic() ?? '-';
+    }
+
+    public static function valueFor(?string $value): string
+    {
+        return self::fromStored($value)?->value ?? (string) $value;
     }
 
     public static function fromLegacy(?string $achievement, mixed $score): ?self
     {
-        $achievement = trim((string) $achievement);
+        $category = self::fromStored($achievement);
 
-        foreach (self::cases() as $category) {
-            if ($achievement === $category->value || $achievement === $category->arabic()) {
-                return $category;
-            }
+        if ($category !== null) {
+            return $category;
         }
 
         if ($score === null || $score === '' || ! is_numeric($score)) {
@@ -94,5 +88,36 @@ enum AssessmentAchievement: string
             $score >= 0 && $score < 70 => self::Maqbul,
             default => null,
         };
+    }
+
+    private static function fromStored(?string $value): ?self
+    {
+        $value = trim((string) $value);
+
+        if ($value === '') {
+            return null;
+        }
+
+        $category = self::tryFrom($value);
+
+        if ($category !== null) {
+            return $category;
+        }
+
+        foreach (self::cases() as $candidate) {
+            if (in_array($value, $candidate->definition()['aliases'] ?? [], true)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @return array{label: string, range: string, description: string, aliases: list<string>}
+     */
+    private function definition(): array
+    {
+        return config('achievement.categories.'.$this->value);
     }
 }
