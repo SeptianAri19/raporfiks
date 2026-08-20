@@ -66,6 +66,7 @@
                         <th class="admin-table-number">No</th>
                         <th>Nama</th>
                         <th>NIS</th>
+                        <th>No HP</th>
                         <th>Email Login</th>
                         <th class="admin-table-actions">Aksi</th>
                     </tr>
@@ -76,10 +77,11 @@
                             <td class="admin-table-number">{{ ($students->firstItem() ?? 0) + $loop->index }}</td>
                             <td>{{ $student->user->name }}</td>
                             <td>{{ $student->nis }}</td>
+                            <td>{{ $student->phone_number }}</td>
                             <td>{{ $student->user->email }}</td>
                             <td class="admin-table-actions">
                                 <div class="admin-action-group">
-                                    <button type="button" class="admin-icon-action admin-icon-action-edit" data-id="{{ $student->id }}" data-name="{{ $student->user->name }}" data-nis="{{ $student->nis }}" onclick="openStudentEdit(this)" aria-label="Edit siswa {{ $student->user->name }}" title="Edit siswa">
+                                    <button type="button" class="admin-icon-action admin-icon-action-edit" data-id="{{ $student->id }}" data-name="{{ $student->user->name }}" data-nis="{{ $student->nis }}" data-phone-number="{{ $student->phone_number }}" onclick="openStudentEdit(this)" aria-label="Edit siswa {{ $student->user->name }}" title="Edit siswa">
                                         <span class="material-symbols-outlined" aria-hidden="true">edit</span>
                                     </button>
                                     <form method="POST" action="{{ route('admin.students.destroy', $student) }}" onsubmit="return confirm('Yakin ingin menghapus siswa ini?')">
@@ -93,7 +95,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5" class="py-10 text-center text-on-surface-variant">Belum ada data siswa.</td></tr>
+                        <tr><td colspan="6" class="py-10 text-center text-on-surface-variant">Belum ada data siswa.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -110,13 +112,21 @@
             <form id="{{ $modalId === 'editStudentModal' ? 'editStudentForm' : 'addStudentForm' }}" method="POST" action="{{ $modalId === 'addStudentModal' ? route('admin.students.store') : '' }}" class="space-y-4">
                 @csrf
                 @if($modalId === 'editStudentModal') @method('PUT') @endif
+                <input type="hidden" name="form_context" value="{{ $modalId === 'editStudentModal' ? 'edit' : 'add' }}">
+                @if($modalId === 'editStudentModal')
+                    <input id="editStudentId" type="hidden" name="student_id">
+                @endif
                 <div>
                     <label class="mb-1 block text-sm font-semibold">Nama Siswa</label>
-                    <input id="{{ $modalId }}Name" name="name" required class="w-full rounded-lg border px-4 py-2">
+                    <input id="{{ $modalId }}Name" name="name" value="{{ old('form_context') === ($modalId === 'editStudentModal' ? 'edit' : 'add') ? old('name') : '' }}" required class="w-full rounded-lg border px-4 py-2">
                 </div>
                 <div>
                     <label class="mb-1 block text-sm font-semibold">NIS</label>
-                    <input id="{{ $modalId }}Nis" name="nis" required class="w-full rounded-lg border px-4 py-2" oninput="updateCredentialPreview('{{ $modalId }}')">
+                    <input id="{{ $modalId }}Nis" name="nis" value="{{ old('form_context') === ($modalId === 'editStudentModal' ? 'edit' : 'add') ? old('nis') : '' }}" required class="w-full rounded-lg border px-4 py-2" oninput="updateCredentialPreview('{{ $modalId }}')">
+                </div>
+                <div>
+                    <label class="mb-1 block text-sm font-semibold">No HP</label>
+                    <input id="{{ $modalId }}PhoneNumber" type="tel" name="phone_number" value="{{ old('form_context') === ($modalId === 'editStudentModal' ? 'edit' : 'add') ? old('phone_number') : '' }}" required maxlength="16" class="w-full rounded-lg border px-4 py-2">
                 </div>
                 <div class="rounded-lg bg-surface-container-low p-3 text-sm">
                     <p>Email Login: <strong id="{{ $modalId }}Login">-</strong></p>
@@ -141,7 +151,7 @@
         <form method="POST" enctype="multipart/form-data" action="{{ route('admin.students.import') }}" class="space-y-4">
             @csrf
             <input type="file" name="file" accept=".xlsx,.xls" required class="w-full rounded-lg border p-3">
-            <p class="text-xs text-on-surface-variant">Gunakan template dengan kolom Nama Siswa dan NIS.</p>
+            <p class="text-xs text-on-surface-variant">Gunakan template dengan kolom Nama Siswa, NIS, dan No HP.</p>
             <div class="app-modal-footer flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
                 <button type="button" onclick="toggleModal('importStudentModal')" class="admin-btn admin-btn-secondary">Batal</button>
                 <button class="admin-btn admin-btn-primary">Import</button>
@@ -161,10 +171,22 @@ function updateCredentialPreview(id) {
 }
 function openStudentEdit(button) {
     document.getElementById('editStudentForm').action = @json(url('/admin/students')) + '/' + button.dataset.id;
+    document.getElementById('editStudentId').value = button.dataset.id;
     document.getElementById('editStudentModalName').value = button.dataset.name;
     document.getElementById('editStudentModalNis').value = button.dataset.nis;
+    document.getElementById('editStudentModalPhoneNumber').value = button.dataset.phoneNumber;
     updateCredentialPreview('editStudentModal');
     toggleModal('editStudentModal');
 }
+
+@if($errors->any() && old('form_context') === 'add')
+updateCredentialPreview('addStudentModal');
+toggleModal('addStudentModal');
+@elseif($errors->any() && old('form_context') === 'edit' && old('student_id'))
+document.getElementById('editStudentForm').action = @json(url('/admin/students')) + '/' + @json(old('student_id'));
+document.getElementById('editStudentId').value = @json(old('student_id'));
+updateCredentialPreview('editStudentModal');
+toggleModal('editStudentModal');
+@endif
 </script>
 @endpush

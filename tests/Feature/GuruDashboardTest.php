@@ -86,6 +86,66 @@ class GuruDashboardTest extends TestCase
             ->assertDontSee('data-testid="stat-', false);
     }
 
+    public function test_dashboard_shows_normalized_whatsapp_links_with_report_update_message(): void
+    {
+        $period = $this->createPeriod('2026/2027', 'Ganjil', true);
+        $teacher = $this->createTeacher('Guru WhatsApp');
+        $class = $this->createClass($period, 'VII-A', $teacher);
+        $students = [
+            $this->createStudent('Aisyah', 'NIS-001', '081234567890'),
+            $this->createStudent('Bilal', 'NIS-002', '+6281234567891'),
+            $this->createStudent('Citra', 'NIS-003', '6281234567892'),
+        ];
+
+        foreach ($students as $student) {
+            $this->createPlacement($class, $teacher, $student);
+        }
+
+        $response = $this->actingAs($teacher->user)->get(route('guru.dashboard'));
+
+        foreach ([
+            ['student' => $students[0], 'number' => '6281234567890'],
+            ['student' => $students[1], 'number' => '6281234567891'],
+            ['student' => $students[2], 'number' => '6281234567892'],
+        ] as $expected) {
+            $message = "Assalamu'alaikum warahmatullahi wabarakatuh.\n\nKami informasikan bahwa rapor Tahfidz dan Tilawah ananda {$expected['student']->user->name} telah diperbarui dan sudah dapat dilihat melalui E-Raport MIM Al-Akbar Pandeyan.\n\nSilakan akses:\nhttps://rapor.mimalakbarpandeyan.sch.id\n\nTerima kasih.";
+            $response->assertSee(
+                'https://wa.me/'.$expected['number'].'?text='.rawurlencode($message),
+                false,
+            );
+        }
+
+        $response->assertSee('target="_blank"', false)
+            ->assertSee('rel="noopener noreferrer"', false)
+            ->assertSee('title="Kirim WhatsApp ke Aisyah"', false)
+            ->assertSee('data-testid="whatsapp-icon"', false)
+            ->assertSee('.guru-dashboard-action { width: 100px; min-width: 100px;', false);
+    }
+
+    public function test_dashboard_does_not_create_whatsapp_link_when_phone_number_is_empty(): void
+    {
+        $period = $this->createPeriod('2026/2027', 'Ganjil', true);
+        $teacher = $this->createTeacher('Guru WhatsApp');
+        $class = $this->createClass($period, 'VII-A', $teacher);
+        $student = $this->createStudent('Aisyah', 'NIS-001');
+        $this->createPlacement($class, $teacher, $student);
+
+        $this->actingAs($teacher->user)->get(route('guru.dashboard'))
+            ->assertOk()
+            ->assertDontSee('https://wa.me/', false)
+            ->assertSee('title="No HP belum tersedia"', false)
+            ->assertSee('aria-disabled="true"', false);
+    }
+
+    public function test_non_guru_users_cannot_open_guru_dashboard(): void
+    {
+        foreach (['admin', 'student'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]))
+                ->getJson(route('guru.dashboard'))
+                ->assertForbidden();
+        }
+    }
+
     public function test_dashboard_paginates_and_numbering_continues_globally(): void
     {
         $period = $this->createPeriod('2026/2027', 'Ganjil', true);
@@ -166,13 +226,14 @@ class GuruDashboardTest extends TestCase
         ]);
     }
 
-    private function createStudent(string $name, string $nis): Student
+    private function createStudent(string $name, string $nis, ?string $phoneNumber = null): Student
     {
         $user = User::factory()->create(['name' => $name, 'role' => 'student']);
 
         return Student::create([
             'user_id' => $user->id,
             'nis' => $nis,
+            'phone_number' => $phoneNumber,
             'class' => '',
         ]);
     }

@@ -24,7 +24,7 @@
         .guru-dashboard-nis { width: 155px; text-align: center; }
         .guru-dashboard-name { min-width: 260px; text-align: left; }
         .guru-dashboard-class { width: 160px; text-align: center; }
-        .guru-dashboard-action { width: 82px; text-align: center; }
+        .guru-dashboard-action { width: 100px; min-width: 100px; text-align: center; }
         .guru-dashboard-view { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 8px; background: #006c49; color: #fff !important; transition: opacity .15s ease; }
         .guru-dashboard-view:hover { opacity: .86; }
         .guru-dashboard-view .material-symbols-outlined { font-size: 18px; }

@@ -47,6 +47,7 @@ class StudentController extends Controller
         DB::transaction(function () use ($student, $validated, $nisChanged) {
             $student->update([
                 'nis' => $validated['nis'],
+                'phone_number' => $validated['phone_number'],
             ]);
 
             $userData = ['name' => $validated['name']];
@@ -88,10 +89,10 @@ class StudentController extends Controller
         }
 
         $headers = array_map(fn ($value) => mb_strtolower(trim((string) $value)), array_shift($rows) ?? []);
-        $expected = ['nama siswa', 'nis'];
+        $expected = ['nama siswa', 'nis', 'no hp'];
 
-        if (array_slice($headers, 0, 2) !== $expected) {
-            return back()->withErrors(['file' => 'Header harus: Nama Siswa, NIS.']);
+        if (array_slice($headers, 0, 3) !== $expected) {
+            return back()->withErrors(['file' => 'Header harus: Nama Siswa, NIS, No HP.']);
         }
 
         $success = 0;
@@ -101,9 +102,10 @@ class StudentController extends Controller
             $data = [
                 'name' => trim((string) ($row[0] ?? '')),
                 'nis' => trim((string) ($row[1] ?? '')),
+                'phone_number' => trim((string) ($row[2] ?? '')),
             ];
 
-            if ($data['name'] === '' && $data['nis'] === '') {
+            if ($data['name'] === '' && $data['nis'] === '' && $data['phone_number'] === '') {
                 continue;
             }
 
@@ -132,8 +134,8 @@ class StudentController extends Controller
     public function template()
     {
         return $this->downloadSpreadsheet(
-            ['Nama Siswa', 'NIS'],
-            [['Contoh Siswa', '240015']],
+            ['Nama Siswa', 'NIS', 'No HP'],
+            [['Contoh Siswa', '240015', '081234567890']],
             'template-import-siswa.xlsx'
         );
     }
@@ -161,6 +163,7 @@ class StudentController extends Controller
     {
         return [
             'name' => ['required', 'string', 'max:255'],
+            'phone_number' => ['required', 'string', 'max:16', 'regex:/^\+?[0-9]{8,15}$/'],
             'nis' => [
                 'required', 'string', 'max:50',
                 Rule::unique('students', 'nis')->ignore($student?->id),
@@ -189,6 +192,7 @@ class StudentController extends Controller
         return Student::create([
             'user_id' => $user->id,
             'nis' => $data['nis'],
+            'phone_number' => $data['phone_number'],
             'class' => '',
         ]);
     }

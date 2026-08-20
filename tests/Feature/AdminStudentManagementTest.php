@@ -24,12 +24,24 @@ class AdminStudentManagementTest extends TestCase
             ->assertRedirect(route('admin.students.index'));
 
         $student = Student::with('user')->where('nis', '240015')->firstOrFail();
+        $this->assertSame('081234567890', $student->phone_number);
         $this->assertSame('240015@mimalakbarpandeyan.sch.id', $student->user->email);
         $this->assertSame('student', $student->user->role);
         $initialPassword = app(StudentCredentialService::class)->initialPassword('240015');
         $this->assertTrue(Hash::check($initialPassword, $student->user->password));
         $this->assertFalse(Hash::check('240015', $student->user->password));
         $this->assertNotSame('240015', $student->user->password);
+    }
+
+    public function test_phone_number_is_required_when_creating_student(): void
+    {
+        $payload = $this->payload();
+        unset($payload['phone_number']);
+
+        $this->actingAs($this->admin())->post(route('admin.students.store'), $payload)
+            ->assertSessionHasErrors('phone_number');
+
+        $this->assertDatabaseCount('students', 0);
     }
 
     public function test_nis_change_resets_login_but_other_change_keeps_password(): void
@@ -39,7 +51,9 @@ class AdminStudentManagementTest extends TestCase
 
         $this->actingAs($this->admin())->put(route('admin.students.update', $student), $this->payload([
             'name' => 'Nama Baru',
+            'phone_number' => '081298765432',
         ]))->assertRedirect();
+        $this->assertSame('081298765432', $student->fresh()->phone_number);
         $this->assertSame($oldHash, $student->user->fresh()->password);
 
         $this->put(route('admin.students.update', $student), $this->payload(['nis' => '240016']))->assertRedirect();
@@ -50,6 +64,18 @@ class AdminStudentManagementTest extends TestCase
             $student->user->password,
         ));
         $this->assertFalse(Hash::check('240016', $student->user->password));
+    }
+
+    public function test_phone_number_is_required_when_updating_student(): void
+    {
+        $student = $this->student();
+        $payload = $this->payload();
+        unset($payload['phone_number']);
+
+        $this->actingAs($this->admin())->put(route('admin.students.update', $student), $payload)
+            ->assertSessionHasErrors('phone_number');
+
+        $this->assertSame('081234567890', $student->fresh()->phone_number);
     }
 
     public function test_duplicate_nis_and_generated_login_email_are_rejected(): void
@@ -85,17 +111,38 @@ class AdminStudentManagementTest extends TestCase
     public function test_valid_import_succeeds_and_duplicate_row_is_reported(): void
     {
         $file = $this->excelFile([
-            ['Nama Siswa', 'NIS'],
-            ['Siswa Satu', '250001'],
-            ['Siswa Duplikat', '250001'],
+            ['Nama Siswa', 'NIS', 'No HP'],
+            ['Siswa Satu', '250001', '081111111111'],
+            ['Siswa Duplikat', '250001', '082222222222'],
         ]);
 
         $this->actingAs($this->admin())->post(route('admin.students.import'), ['file' => $file])
             ->assertRedirect(route('admin.students.index'))
             ->assertSessionHas('success', 'Import selesai: 1 berhasil, 1 gagal.');
 
-        $this->assertDatabaseHas('students', ['nis' => '250001']);
+        $this->assertDatabaseHas('students', [
+            'nis' => '250001',
+            'phone_number' => '081111111111',
+        ]);
         $this->assertDatabaseCount('students', 1);
+    }
+
+    public function test_import_reports_row_without_phone_number_and_keeps_valid_rows(): void
+    {
+        $file = $this->excelFile([
+            ['Nama Siswa', 'NIS', 'No HP'],
+            ['Siswa Valid', '250001', '081111111111'],
+            ['Siswa Tanpa HP', '250002', ''],
+        ]);
+
+        $this->actingAs($this->admin())->post(route('admin.students.import'), ['file' => $file])
+            ->assertRedirect(route('admin.students.index'))
+            ->assertSessionHas('success', 'Import selesai: 1 berhasil, 1 gagal.')
+            ->assertSessionHas('import_failures', fn (array $failures) => count($failures) === 1
+                && str_contains($failures[0], 'Baris 3:'));
+
+        $this->assertDatabaseHas('students', ['nis' => '250001']);
+        $this->assertDatabaseMissing('students', ['nis' => '250002']);
     }
 
     public function test_invalid_import_file_is_rejected(): void
@@ -114,12 +161,35 @@ class AdminStudentManagementTest extends TestCase
         $this->assertInstanceOf(BinaryFileResponse::class, $baseResponse);
 
         $rows = IOFactory::load($baseResponse->getFile()->getPathname())->getActiveSheet()->toArray();
+        $this->assertSame(['Nama Siswa', 'NIS', 'Email Login', 'Password Awal'], $rows[0]);
         $this->assertSame('240015@mimalakbarpandeyan.sch.id', $rows[1][2]);
         $this->assertSame(
             app(StudentCredentialService::class)->initialPassword('240015'),
             $rows[1][3],
         );
         $this->assertStringNotContainsString($student->user->password, json_encode($rows));
+    }
+
+    public function test_template_contains_phone_number_header(): void
+    {
+        $response = $this->actingAs($this->admin())->get(route('admin.students.template'));
+        $response->assertOk();
+        $baseResponse = $response->baseResponse;
+        $this->assertInstanceOf(BinaryFileResponse::class, $baseResponse);
+
+        $rows = IOFactory::load($baseResponse->getFile()->getPathname())->getActiveSheet()->toArray();
+        $this->assertSame(['Nama Siswa', 'NIS', 'No HP'], $rows[0]);
+        $this->assertSame('081234567890', $rows[1][2]);
+    }
+
+    public function test_student_list_displays_phone_number(): void
+    {
+        $this->student();
+
+        $this->actingAs($this->admin())->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSeeText('No HP')
+            ->assertSeeText('081234567890');
     }
 
     private function admin(): User
@@ -139,13 +209,18 @@ class AdminStudentManagementTest extends TestCase
         return Student::create([
             'user_id' => $user->id,
             'nis' => '240015',
+            'phone_number' => '081234567890',
             'class' => '',
         ]);
     }
 
     private function payload(array $overrides = []): array
     {
-        return array_merge(['name' => 'Siswa Test', 'nis' => '240015'], $overrides);
+        return array_merge([
+            'name' => 'Siswa Test',
+            'nis' => '240015',
+            'phone_number' => '081234567890',
+        ], $overrides);
     }
 
     private function excelFile(array $rows): UploadedFile
