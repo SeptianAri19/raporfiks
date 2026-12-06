@@ -97,6 +97,11 @@
                         <span class="material-symbols-outlined text-lg">add</span>
                         Tambah Prestasi
                     </button>
+                @elseif($material === 'hadist')
+                    <button type="button" data-open-hadist-create class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:opacity-90">
+                        <span class="material-symbols-outlined text-lg">add</span>
+                        Tambah Prestasi
+                    </button>
                 @else
                     <button type="button" data-open-tilawah-create class="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:opacity-90">
                         <span class="material-symbols-outlined text-lg">add</span>
@@ -154,6 +159,54 @@
                                 <dd class="mt-1"><span class="arabic-value text-lg font-semibold text-on-surface" dir="rtl">{{ $record->daily_achievement_arabic }}</span></dd>
                             </div>
                         </dl>
+                        </article>
+                    @elseif($material === 'hadist')
+                        <article class="rounded-2xl border border-outline-variant bg-white p-4 shadow-sm sm:p-5">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div>
+                                    <p class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Tanggal Penilaian</p>
+                                    <p class="mt-1 font-bold text-on-surface">{{ $record->assessment_date->format('d/m/Y') }}</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button
+                                        type="button"
+                                        data-edit-hadist
+                                        data-action="{{ route('guru.assessments.hadist-progress.update', ['studentPlacement' => $placement->id, 'hadistProgressRecord' => $record->id]) }}"
+                                        data-record-id="{{ $record->id }}"
+                                        data-assessment-date="{{ $record->assessment_date->toDateString() }}"
+                                        data-title="{{ $record->title }}"
+                                        data-description="{{ $record->description }}"
+                                        data-daily-achievement-category="{{ \App\Enums\AssessmentAchievement::valueFor($record->daily_achievement_category) }}"
+                                        class="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-primary transition hover:bg-primary/10"
+                                    >
+                                        <span class="material-symbols-outlined text-lg">edit</span>
+                                        Edit
+                                    </button>
+                                    <form method="POST" action="{{ route('guru.assessments.hadist-progress.destroy', ['studentPlacement' => $placement->id, 'hadistProgressRecord' => $record->id]) }}" onsubmit="return confirm('Hapus prestasi harian Hadist ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="inline-flex min-h-10 items-center gap-1 rounded-lg px-3 py-2 text-sm font-semibold text-error transition hover:bg-error/10">
+                                            <span class="material-symbols-outlined text-lg">delete</span>
+                                            Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <dl class="mt-4 grid grid-cols-1 gap-4 border-t border-outline-variant pt-4 sm:grid-cols-2 lg:grid-cols-3">
+                                <div>
+                                    <dt class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Judul / Kitab</dt>
+                                    <dd class="mt-1 font-semibold text-on-surface">{{ $record->title ?: '-' }}</dd>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <dt class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Hadist / Keterangan</dt>
+                                    <dd class="mt-1 whitespace-pre-line text-sm font-medium text-on-surface">{{ $record->description }}</dd>
+                                </div>
+                                <div class="detail-field">
+                                    <dt class="text-xs font-semibold uppercase tracking-wider text-on-surface-variant">Prestasi Harian</dt>
+                                    <dd class="mt-1"><span class="arabic-value text-lg font-semibold text-on-surface" dir="rtl">{{ $record->daily_achievement_arabic }}</span></dd>
+                                </div>
+                            </dl>
                         </article>
                     @else
                         <article class="rounded-2xl border border-outline-variant bg-white p-4 shadow-sm sm:p-5">
@@ -397,6 +450,77 @@
                 </form>
             </div>
         </div>
+    @elseif($material === 'hadist')
+        @php
+            $editingRecord = old('_form_mode') === 'edit'
+                ? $history->firstWhere('id', (int) old('_record_id'))
+                : null;
+            $isEditing = $editingRecord !== null;
+            $hadistFormAction = $isEditing
+                ? route('guru.assessments.hadist-progress.update', [
+                    'studentPlacement' => $placement->id,
+                    'hadistProgressRecord' => $editingRecord->id,
+                ])
+                : route('guru.assessments.hadist-progress.store', ['studentPlacement' => $placement->id]);
+        @endphp
+
+        <div id="hadist-modal" class="app-modal fixed inset-0 z-[70] hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="hadist-modal-title">
+            <div class="app-modal-panel max-h-[calc(100vh-2rem)] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-xl">
+                <div class="sticky top-0 flex items-center justify-between gap-4 border-b border-outline-variant bg-white px-5 py-4 sm:px-6">
+                    <h2 id="hadist-modal-title" class="text-lg font-bold text-on-surface">{{ $isEditing ? 'Edit Prestasi Hadist' : 'Tambah Prestasi Hadist' }}</h2>
+                    <button type="button" data-close-hadist class="rounded-lg p-2 text-on-surface-variant transition hover:bg-surface-container-low" aria-label="Tutup popup">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+
+                <form
+                    id="hadist-progress-form"
+                    method="POST"
+                    action="{{ $hadistFormAction }}"
+                    data-create-action="{{ route('guru.assessments.hadist-progress.store', ['studentPlacement' => $placement->id]) }}"
+                    class="space-y-5 p-5 sm:p-6"
+                >
+                    @csrf
+                    <input id="hadist-method" type="hidden" name="_method" value="PUT" @disabled(! $isEditing)>
+                    <input id="hadist-form-mode" type="hidden" name="_form_mode" value="{{ $isEditing ? 'edit' : 'create' }}">
+                    <input id="hadist-record-id" type="hidden" name="_record_id" value="{{ $editingRecord?->id }}">
+
+                    <div>
+                        <x-form.label-helper for="hadist_assessment_date" label="Tanggal Penilaian" />
+                        <input id="hadist_assessment_date" name="assessment_date" type="date" required value="{{ old('assessment_date', $editingRecord?->assessment_date?->toDateString() ?? today()->toDateString()) }}" class="w-full rounded-xl border-outline-variant text-sm focus:border-primary focus:ring-primary">
+                        @error('assessment_date')<p class="mt-1 text-sm font-medium text-error" data-hadist-validation-error>{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <x-form.label-helper for="hadist_title" label="Judul / Kitab (Opsional)" helper="Contoh: Arbain Nawawi" />
+                        <input id="hadist_title" name="title" type="text" maxlength="100" value="{{ old('title', $editingRecord?->title) }}" class="w-full rounded-xl border-outline-variant text-sm focus:border-primary focus:ring-primary">
+                        @error('title')<p class="mt-1 text-sm font-medium text-error" data-hadist-validation-error>{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <x-form.label-helper for="hadist_description" label="Hadist / Keterangan" helper="Contoh: Hadist Niat" />
+                        <textarea id="hadist_description" name="description" rows="3" required maxlength="2000" class="w-full rounded-xl border-outline-variant text-sm focus:border-primary focus:ring-primary">{{ old('description', $editingRecord?->description) }}</textarea>
+                        @error('description')<p class="mt-1 text-sm font-medium text-error" data-hadist-validation-error>{{ $message }}</p>@enderror
+                    </div>
+
+                    <div>
+                        <x-form.label-helper for="hadist_daily_achievement_category" label="Prestasi Harian" />
+                        <select id="hadist_daily_achievement_category" name="daily_achievement_category" required class="w-full rounded-xl border-outline-variant text-sm focus:border-primary focus:ring-primary">
+                            <option value="">Pilih prestasi</option>
+                            @foreach($achievementOptions as $value => $label)
+                                <option value="{{ $value }}" @selected(\App\Enums\AssessmentAchievement::valueFor(old('daily_achievement_category', $editingRecord?->daily_achievement_category)) === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        @error('daily_achievement_category')<p class="mt-1 text-sm font-medium text-error" data-hadist-validation-error>{{ $message }}</p>@enderror
+                    </div>
+
+                    <div class="app-modal-footer flex flex-col-reverse gap-3 border-t border-outline-variant pt-5 sm:flex-row sm:justify-end">
+                        <button type="button" data-close-hadist class="rounded-xl border border-outline-variant px-4 py-2.5 text-sm font-bold text-on-surface transition hover:bg-surface-container-low">Batal</button>
+                        <button id="hadist-submit" type="submit" class="rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:opacity-90">Simpan</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     @endif
 </div>
 @endsection
@@ -600,6 +724,92 @@
     });
 
     document.addEventListener('DOMContentLoaded', () => {
+        const modal = document.getElementById('hadist-modal');
+        const form = document.getElementById('hadist-progress-form');
+
+        if (!modal || !form) {
+            return;
+        }
+
+        const title = document.getElementById('hadist-modal-title');
+        const method = document.getElementById('hadist-method');
+        const mode = document.getElementById('hadist-form-mode');
+        const recordId = document.getElementById('hadist-record-id');
+        const fields = {
+            assessmentDate: document.getElementById('hadist_assessment_date'),
+            title: document.getElementById('hadist_title'),
+            description: document.getElementById('hadist_description'),
+            dailyAchievementCategory: document.getElementById('hadist_daily_achievement_category'),
+        };
+
+        const showModal = () => {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+            fields.assessmentDate?.focus();
+        };
+
+        const hideModal = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.classList.remove('overflow-hidden');
+        };
+
+        const clearValidationErrors = () => {
+            modal.querySelectorAll('[data-hadist-validation-error]').forEach((error) => error.classList.add('hidden'));
+        };
+
+        document.querySelector('[data-open-hadist-create]')?.addEventListener('click', () => {
+            form.reset();
+            form.action = form.dataset.createAction;
+            method.disabled = true;
+            mode.value = 'create';
+            recordId.value = '';
+            title.textContent = 'Tambah Prestasi Hadist';
+            fields.assessmentDate.value = '{{ today()->toDateString() }}';
+            clearValidationErrors();
+            showModal();
+        });
+
+        document.querySelectorAll('[data-edit-hadist]').forEach((button) => {
+            button.addEventListener('click', () => {
+                form.action = button.dataset.action;
+                method.disabled = false;
+                mode.value = 'edit';
+                recordId.value = button.dataset.recordId;
+                title.textContent = 'Edit Prestasi Hadist';
+                fields.assessmentDate.value = button.dataset.assessmentDate;
+                fields.title.value = button.dataset.title || '';
+                fields.description.value = button.dataset.description;
+                fields.dailyAchievementCategory.value = button.dataset.dailyAchievementCategory;
+                clearValidationErrors();
+                showModal();
+            });
+        });
+
+        modal.querySelectorAll('[data-close-hadist]').forEach((button) => button.addEventListener('click', hideModal));
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) {
+                hideModal();
+            }
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+                hideModal();
+            }
+        });
+        form.addEventListener('submit', () => {
+            const submit = document.getElementById('hadist-submit');
+            submit.disabled = true;
+            submit.textContent = 'Menyimpan...';
+        });
+
+        @if($errors->getBag('default')->any())
+            showModal();
+        @endif
+    });
+
+    document.addEventListener('DOMContentLoaded', () => {
         const modal = document.getElementById('final-assessment-modal');
         const form = document.getElementById('final-assessment-form');
 
@@ -611,10 +821,9 @@
         const method = document.getElementById('final-method');
         const mode = document.getElementById('final-form-mode');
         const recordId = document.getElementById('final-record-id');
-        const internalProgressId = document.getElementById('final-progress-record-id');
-        const progressId = document.getElementById('final-progress-id');
-        const context = document.getElementById('final-competency-context');
         const fields = {
+            assessmentDate: document.getElementById('final_assessment_date'),
+            surahName: document.getElementById('final_surah_name'),
             finalAchievementCategory: document.getElementById('final_achievement_category'),
             fluencyFinalAchievementCategory: document.getElementById('fluency_final_achievement_category'),
             tajwidFinalAchievementCategory: document.getElementById('tajwid_final_achievement_category'),
@@ -630,7 +839,7 @@
             modal.classList.remove('hidden');
             modal.classList.add('flex');
             document.body.classList.add('overflow-hidden');
-            (fields.finalAchievementCategory || fields.fluencyFinalAchievementCategory)?.focus();
+            fields.surahName?.focus();
         };
         const hideModal = () => {
             modal.classList.add('hidden');
@@ -648,11 +857,9 @@
                 method.disabled = true;
                 mode.value = 'create';
                 recordId.value = '';
-                internalProgressId.value = button.dataset.progressId;
-                progressId.disabled = false;
-                progressId.value = button.dataset.progressId;
-                context.textContent = button.dataset.context;
-                title.textContent = `Isi Penilaian Akhir ${form.dataset.materialLabel}`;
+                setValue(fields.assessmentDate, '{{ today()->toDateString() }}');
+                setValue(fields.surahName, '');
+                title.textContent = `Tambah Penilaian Akhir ${form.dataset.materialLabel}`;
                 clearValidationErrors();
                 showModal();
             });
@@ -664,11 +871,9 @@
                 method.disabled = false;
                 mode.value = 'edit';
                 recordId.value = button.dataset.recordId;
-                internalProgressId.value = button.dataset.progressId;
-                progressId.disabled = true;
-                progressId.value = button.dataset.progressId;
-                context.textContent = button.dataset.context;
                 title.textContent = `Edit Penilaian Akhir ${form.dataset.materialLabel}`;
+                setValue(fields.assessmentDate, button.dataset.assessmentDate);
+                setValue(fields.surahName, button.dataset.surahName);
                 setValue(fields.finalAchievementCategory, button.dataset.finalAchievementCategory);
                 setValue(fields.fluencyFinalAchievementCategory, button.dataset.fluencyFinalAchievementCategory);
                 setValue(fields.tajwidFinalAchievementCategory, button.dataset.tajwidFinalAchievementCategory);

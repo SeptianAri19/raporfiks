@@ -17,6 +17,7 @@ class AssessmentController extends Controller
     private const MATERIALS = [
         'tahfidz' => 'Tahfidz',
         'tilawah' => 'Tilawah',
+        'hadist' => 'Hadist',
     ];
 
     public function materials(): View
@@ -99,9 +100,37 @@ class AssessmentController extends Controller
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')
                 ->get();
+
+            $finalAssessments = $placement->tahfidzFinalAssessments()
+                ->with(['teacher.user', 'progressRecord'])
+                ->orderByDesc('assessment_date')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get();
+        } elseif ($material === 'hadist') {
+            $history = $placement->hadistProgressRecords()
+                ->with(['teacher.user'])
+                ->orderByDesc('assessment_date')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get();
+
+            $finalAssessments = $placement->hadistFinalAssessments()
+                ->with(['teacher.user'])
+                ->orderByDesc('assessment_date')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get();
         } else {
             $history = $placement->tilawahProgressRecords()
                 ->with(['teacher.user', 'finalAssessment.teacher.user'])
+                ->orderByDesc('assessment_date')
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->get();
+
+            $finalAssessments = $placement->tilawahFinalAssessments()
+                ->with(['teacher.user', 'progressRecord'])
                 ->orderByDesc('assessment_date')
                 ->orderByDesc('created_at')
                 ->orderByDesc('id')
@@ -110,6 +139,7 @@ class AssessmentController extends Controller
 
         return view('guru.assessments.show', compact(
             'history',
+            'finalAssessments',
             'achievementOptions',
             'material',
             'materialLabel',

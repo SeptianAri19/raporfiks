@@ -22,6 +22,7 @@ class ReportRecapController extends Controller
         $signatories = $data['signatories'];
         $tahfidzGroups = $data['tahfidzGroups'];
         $tilawahGroups = $data['tilawahGroups'];
+        $hadistGroups = $data['hadistGroups'];
 
         $isAdmin = $request->user()->role === 'admin';
         $layout = $isAdmin ? 'layouts.app' : 'layouts.guru';
@@ -44,6 +45,7 @@ class ReportRecapController extends Controller
             'signatories',
             'tahfidzGroups',
             'tilawahGroups',
+            'hadistGroups',
         ));
     }
 

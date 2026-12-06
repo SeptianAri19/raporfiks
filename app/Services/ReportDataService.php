@@ -25,8 +25,9 @@ class ReportDataService
                 'classAssignment.homeroomTeacher',
                 'student.user',
                 'teachers.user',
-                'tahfidzProgressRecords' => fn (Relation $query) => $this->oldestFirstWithFinal($query),
-                'tilawahProgressRecords' => fn (Relation $query) => $this->oldestFirstWithFinal($query),
+                'tahfidzFinalAssessments' => fn (Relation $query) => $this->oldestFirstFinal($query),
+                'tilawahFinalAssessments' => fn (Relation $query) => $this->oldestFirstFinal($query),
+                'hadistFinalAssessments' => fn (Relation $query) => $this->oldestFirstHadistFinal($query),
             ])
             ->findOrFail($studentPlacement);
     }
@@ -40,8 +41,9 @@ class ReportDataService
 
         return [
             'placement' => $placement,
-            'tahfidzGroups' => $this->tableBuilder->buildTahfidz($placement->tahfidzProgressRecords),
-            'tilawahGroups' => $this->tableBuilder->buildTilawah($placement->tilawahProgressRecords),
+            'tahfidzGroups' => $this->tableBuilder->buildTahfidz($placement->tahfidzFinalAssessments),
+            'tilawahGroups' => $this->tableBuilder->buildTilawah($placement->tilawahFinalAssessments),
+            'hadistGroups' => $this->tableBuilder->buildHadist($placement->hadistFinalAssessments),
             'signatories' => $this->signatories($placement, $settings),
             'verifications' => $this->verificationService->forPlacement($placement),
             'school' => [
@@ -128,10 +130,19 @@ class ReportDataService
         );
     }
 
-    private function oldestFirstWithFinal(Relation $query): void
+    private function oldestFirstFinal(Relation $query): void
     {
         $query
-            ->with(['finalAssessment.teacher.user'])
+            ->with(['teacher.user', 'progressRecord'])
+            ->orderBy('assessment_date')
+            ->orderBy('created_at')
+            ->orderBy('id');
+    }
+
+    private function oldestFirstHadistFinal(Relation $query): void
+    {
+        $query
+            ->with(['teacher.user'])
             ->orderBy('assessment_date')
             ->orderBy('created_at')
             ->orderBy('id');

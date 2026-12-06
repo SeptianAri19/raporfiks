@@ -24,26 +24,19 @@ class TahfidzFinalAssessmentRequest extends FormRequest
 
     public function rules(): array
     {
-        $rules = [
+        return [
+            'assessment_date' => ['required', 'date'],
+            'surah_name' => ['required', 'string', 'max:255'],
             'final_achievement_category' => ['required', Rule::in(AssessmentAchievement::values())],
         ];
-
-        if ($this->isMethod('post')) {
-            $rules['tahfidz_progress_record_id'] = [
-                'required',
-                'integer',
-                Rule::unique('tahfidz_final_assessments', 'tahfidz_progress_record_id'),
-            ];
-        }
-
-        return $rules;
     }
 
     public function attributes(): array
     {
         return [
-            'tahfidz_progress_record_id' => 'data perkembangan Tahfidz',
-            'final_achievement_category' => 'prestasi akhir',
+            'assessment_date' => 'tanggal penilaian',
+            'surah_name' => 'nama surat',
+            'final_achievement_category' => 'nilai akhir',
         ];
     }
 

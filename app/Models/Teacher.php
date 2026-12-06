@@ -52,4 +52,14 @@ class Teacher extends Model
     {
         return $this->hasMany(TilawahFinalAssessment::class);
     }
+
+    public function hadistProgressRecords()
+    {
+        return $this->hasMany(HadistProgressRecord::class);
+    }
+
+    public function hadistFinalAssessments()
+    {
+        return $this->hasMany(HadistFinalAssessment::class);
+    }
 }

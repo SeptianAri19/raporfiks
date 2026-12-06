@@ -54,14 +54,12 @@
 
     .report-table th:nth-child(2),
     .report-table td:nth-child(2) {
-        width: 61%;
+        width: 73%;
     }
 
     .report-table th:nth-child(3),
-    .report-table td:nth-child(3),
-    .report-table th:nth-child(4),
-    .report-table td:nth-child(4) {
-        width: 16%;
+    .report-table td:nth-child(3) {
+        width: 20%;
     }
 
     .report-table .assessment-report-header th {
@@ -84,7 +82,7 @@
 
     .report-table td.competency,
     .assessment-report-competency-column {
-        width: 61%;
+        width: 73%;
         text-align: left;
         white-space: normal;
         word-wrap: break-word;
@@ -92,7 +90,7 @@
 
     .report-table td.achievement,
     .assessment-report-achievement-column {
-        width: 16%;
+        width: 20%;
         text-align: center;
     }
 
@@ -138,16 +136,14 @@
         <table class="report-table assessment-report-table" aria-label="Materi Tahfidz" data-report-table="tahfidz">
             <colgroup>
                 <col style="width: 7%">
-                <col style="width: 61%">
-                <col style="width: 16%">
-                <col style="width: 16%">
+                <col style="width: 73%">
+                <col style="width: 20%">
             </colgroup>
             <thead>
                 <tr class="assessment-report-header">
                     <th>NO</th>
                     <th>KOMPETENSI DASAR</th>
-                    <th>PRESTASI HARIAN</th>
-                    <th>PRESTASI AKHIR</th>
+                    <th>NILAI AKHIR</th>
                 </tr>
             </thead>
             @forelse($tahfidzGroups as $group)
@@ -156,13 +152,11 @@
                         <td class="no assessment-report-number-column"></td>
                         <td class="competency assessment-report-competency-column">{{ $group['label'] }}</td>
                         <td class="achievement assessment-report-achievement-column"></td>
-                        <td class="achievement assessment-report-achievement-column"></td>
                     </tr>
                     @foreach($group['rows'] as $row)
                         <tr class="assessment-report-data-row">
                             <td class="no assessment-report-number-column">{{ $row['number'] }}</td>
                             <td class="competency assessment-report-competency-column">{{ $row['competency'] }}</td>
-                            <td class="achievement assessment-report-achievement-column assessment-report-arabic" dir="rtl">{{ $row['daily_achievement'.$achievementKeySuffix] }}</td>
                             <td class="achievement assessment-report-achievement-column assessment-report-arabic" dir="rtl">{{ $row['final_achievement'.$achievementKeySuffix] }}</td>
                         </tr>
                     @endforeach
@@ -172,7 +166,6 @@
                     <tr>
                         <td class="no assessment-report-number-column"></td>
                         <td class="competency assessment-report-competency-column assessment-report-empty">Belum ada data Tahfidz.</td>
-                        <td class="achievement assessment-report-achievement-column"></td>
                         <td class="achievement assessment-report-achievement-column"></td>
                     </tr>
                 </tbody>
@@ -187,31 +180,34 @@
         <table class="report-table assessment-report-table" aria-label="Materi Tilawah" data-report-table="tilawah">
             <colgroup>
                 <col style="width: 7%">
-                <col style="width: 61%">
-                <col style="width: 16%">
-                <col style="width: 16%">
+                <col style="width: 73%">
+                <col style="width: 20%">
             </colgroup>
             <thead>
                 <tr class="assessment-report-header">
                     <th>NO</th>
                     <th>KOMPETENSI DASAR</th>
-                    <th>PRESTASI HARIAN</th>
-                    <th>PRESTASI AKHIR</th>
+                    <th>NILAI AKHIR</th>
                 </tr>
             </thead>
             @forelse($tilawahGroups as $group)
                 <tbody class="assessment-report-tilawah-group">
+                    @if(! empty($group['month_label']))
+                        <tr class="group-row assessment-report-group-row assessment-report-month-row">
+                            <td class="no assessment-report-number-column"></td>
+                            <td class="competency assessment-report-competency-column">{{ $group['month_label'] }}</td>
+                            <td class="achievement assessment-report-achievement-column"></td>
+                        </tr>
+                    @endif
                     <tr class="group-row assessment-report-group-row assessment-report-competency-row">
                         <td class="no assessment-report-number-column"></td>
                         <td class="competency assessment-report-competency-column">{{ $group['competency'] }}</td>
-                        <td class="achievement assessment-report-achievement-column"></td>
                         <td class="achievement assessment-report-achievement-column"></td>
                     </tr>
                     @foreach($group['rows'] as $row)
                         <tr class="assessment-report-component-row">
                             <td class="no assessment-report-number-column">{{ $row['number'] }}</td>
                             <td class="competency assessment-report-competency-column">{{ $row['component'] }}</td>
-                            <td class="achievement assessment-report-achievement-column assessment-report-arabic" dir="rtl">{{ $row['daily_achievement'.$achievementKeySuffix] }}</td>
                             <td class="achievement assessment-report-achievement-column assessment-report-arabic" dir="rtl">{{ $row['final_achievement'.$achievementKeySuffix] }}</td>
                         </tr>
                     @endforeach
@@ -222,6 +218,49 @@
                         <td class="no assessment-report-number-column"></td>
                         <td class="competency assessment-report-competency-column assessment-report-empty">Belum ada data Tilawah.</td>
                         <td class="achievement assessment-report-achievement-column"></td>
+                    </tr>
+                </tbody>
+            @endforelse
+        </table>
+    </div>
+</section>
+
+<section class="assessment-report-section" aria-labelledby="assessment-report-hadist-title">
+    <h2 id="assessment-report-hadist-title" class="assessment-report-title">MATERI HADIST</h2>
+    <div class="assessment-report-table-wrap {{ ($pdfMode ?? false) ? '' : 'table-responsive' }}">
+        <table class="report-table assessment-report-table" aria-label="Materi Hadist" data-report-table="hadist">
+            <colgroup>
+                <col style="width: 7%">
+                <col style="width: 73%">
+                <col style="width: 20%">
+            </colgroup>
+            <thead>
+                <tr class="assessment-report-header">
+                    <th>NO</th>
+                    <th>KOMPETENSI DASAR</th>
+                    <th>NILAI AKHIR</th>
+                </tr>
+            </thead>
+            @forelse(($hadistGroups ?? []) as $group)
+                <tbody class="assessment-report-hadist-group">
+                    <tr class="group-row assessment-report-group-row assessment-report-month-row">
+                        <td class="no assessment-report-number-column"></td>
+                        <td class="competency assessment-report-competency-column">{{ $group['label'] }}</td>
+                        <td class="achievement assessment-report-achievement-column"></td>
+                    </tr>
+                    @foreach($group['rows'] as $row)
+                        <tr class="assessment-report-data-row">
+                            <td class="no assessment-report-number-column">{{ $row['number'] }}</td>
+                            <td class="competency assessment-report-competency-column">{{ $row['competency'] }}</td>
+                            <td class="achievement assessment-report-achievement-column assessment-report-arabic" dir="rtl">{{ $row['final_achievement'.$achievementKeySuffix] }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            @empty
+                <tbody>
+                    <tr>
+                        <td class="no assessment-report-number-column"></td>
+                        <td class="competency assessment-report-competency-column assessment-report-empty">Belum ada data Hadist.</td>
                         <td class="achievement assessment-report-achievement-column"></td>
                     </tr>
                 </tbody>

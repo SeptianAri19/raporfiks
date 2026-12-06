@@ -12,6 +12,7 @@ class TahfidzFinalAssessment extends Model
     protected function casts(): array
     {
         return [
+            'assessment_date' => 'date',
             'final_score' => 'integer',
         ];
     }

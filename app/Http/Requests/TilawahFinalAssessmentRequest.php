@@ -24,30 +24,23 @@ class TilawahFinalAssessmentRequest extends FormRequest
 
     public function rules(): array
     {
-        $rules = [
+        return [
+            'assessment_date' => ['required', 'date'],
+            'surah_name' => ['required', 'string', 'max:255'],
             'fluency_final_achievement_category' => ['required', Rule::in(AssessmentAchievement::values())],
             'tajwid_final_achievement_category' => ['required', Rule::in(AssessmentAchievement::values())],
             'makhraj_final_achievement_category' => ['required', Rule::in(AssessmentAchievement::values())],
         ];
-
-        if ($this->isMethod('post')) {
-            $rules['tilawah_progress_record_id'] = [
-                'required',
-                'integer',
-                Rule::unique('tilawah_final_assessments', 'tilawah_progress_record_id'),
-            ];
-        }
-
-        return $rules;
     }
 
     public function attributes(): array
     {
         return [
-            'tilawah_progress_record_id' => 'data perkembangan Tilawah',
-            'fluency_final_achievement_category' => 'prestasi akhir kelancaran',
-            'tajwid_final_achievement_category' => 'prestasi akhir tajwid',
-            'makhraj_final_achievement_category' => 'prestasi akhir makhraj',
+            'assessment_date' => 'tanggal penilaian',
+            'surah_name' => 'nama surat',
+            'fluency_final_achievement_category' => 'nilai akhir kelancaran',
+            'tajwid_final_achievement_category' => 'nilai akhir tajwid',
+            'makhraj_final_achievement_category' => 'nilai akhir makhraj',
         ];
     }
 

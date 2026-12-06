@@ -33,6 +33,8 @@
 
         @include('reports.partials.assessment-tables')
 
+        <p class="report-date-line">Boyolali, {{ now()->locale('id')->translatedFormat('d F Y') }}</p>
+
         <table class="report-signatures" aria-label="Penandatangan">
             <tr>
                 <td>

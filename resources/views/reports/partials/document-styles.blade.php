@@ -93,9 +93,16 @@
         text-align: center;
     }
 
+    .report-date-line {
+        margin: 8mm 0 2mm;
+        font-size: 9px;
+        font-weight: 700;
+        text-align: right;
+    }
+
     .report-signatures {
         width: 100%;
-        margin-top: 32px;
+        margin-top: 8px;
         border-collapse: collapse;
         break-inside: avoid;
         page-break-inside: avoid;

@@ -12,6 +12,7 @@ use App\Http\Controllers\Guru\CompletionStatusController;
 use App\Http\Controllers\Guru\DashboardController as GuruDashboardController;
 use App\Http\Controllers\Guru\FinalAssessmentController;
 use App\Http\Controllers\Guru\GradeRecapController;
+use App\Http\Controllers\Guru\HadistProgressController;
 use App\Http\Controllers\Guru\TahfidzProgressController;
 use App\Http\Controllers\Guru\TilawahProgressController;
 use App\Http\Controllers\ReportRecapController;
@@ -83,10 +84,10 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
         ->name('grade-recaps.index');
     Route::get('/penilaian', [AssessmentController::class, 'materials'])->name('assessments.materials');
     Route::get('/penilaian/{material}', [AssessmentController::class, 'students'])
-        ->whereIn('material', ['tahfidz', 'tilawah'])
+        ->whereIn('material', ['tahfidz', 'tilawah', 'hadist'])
         ->name('assessments.students');
     Route::get('/penilaian/{material}/siswa/{studentPlacement}', [AssessmentController::class, 'show'])
-        ->whereIn('material', ['tahfidz', 'tilawah'])
+        ->whereIn('material', ['tahfidz', 'tilawah', 'hadist'])
         ->whereNumber('studentPlacement')
         ->name('assessments.students.show');
     Route::get('/rekap-rapor/{studentPlacement}', [ReportRecapController::class, 'show'])
@@ -131,6 +132,24 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::delete('/penilaian/tilawah/siswa/{studentPlacement}/penilaian-akhir/{tilawahFinalAssessmentRecord}', [FinalAssessmentController::class, 'destroyTilawah'])
         ->whereNumber(['studentPlacement', 'tilawahFinalAssessmentRecord'])
         ->name('assessments.tilawah-final-assessment.destroy');
+    Route::post('/penilaian/hadist/siswa/{studentPlacement}/perkembangan', [HadistProgressController::class, 'store'])
+        ->whereNumber('studentPlacement')
+        ->name('assessments.hadist-progress.store');
+    Route::put('/penilaian/hadist/siswa/{studentPlacement}/perkembangan/{hadistProgressRecord}', [HadistProgressController::class, 'update'])
+        ->whereNumber(['studentPlacement', 'hadistProgressRecord'])
+        ->name('assessments.hadist-progress.update');
+    Route::delete('/penilaian/hadist/siswa/{studentPlacement}/perkembangan/{hadistProgressRecord}', [HadistProgressController::class, 'destroy'])
+        ->whereNumber(['studentPlacement', 'hadistProgressRecord'])
+        ->name('assessments.hadist-progress.destroy');
+    Route::post('/penilaian/hadist/siswa/{studentPlacement}/penilaian-akhir', [FinalAssessmentController::class, 'storeHadist'])
+        ->whereNumber('studentPlacement')
+        ->name('assessments.hadist-final-assessment.store');
+    Route::put('/penilaian/hadist/siswa/{studentPlacement}/penilaian-akhir/{hadistFinalAssessmentRecord}', [FinalAssessmentController::class, 'updateHadist'])
+        ->whereNumber(['studentPlacement', 'hadistFinalAssessmentRecord'])
+        ->name('assessments.hadist-final-assessment.update');
+    Route::delete('/penilaian/hadist/siswa/{studentPlacement}/penilaian-akhir/{hadistFinalAssessmentRecord}', [FinalAssessmentController::class, 'destroyHadist'])
+        ->whereNumber(['studentPlacement', 'hadistFinalAssessmentRecord'])
+        ->name('assessments.hadist-final-assessment.destroy');
 
     Route::get('scores', [ScoreController::class, 'index'])->name('scores.index');
     Route::post('scores', [ScoreController::class, 'store'])->name('scores.store');

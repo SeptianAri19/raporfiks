@@ -12,6 +12,7 @@ class TilawahFinalAssessment extends Model
     protected function casts(): array
     {
         return [
+            'assessment_date' => 'date',
             'fluency_final_score' => 'integer',
             'tajwid_final_score' => 'integer',
             'makhraj_final_score' => 'integer',

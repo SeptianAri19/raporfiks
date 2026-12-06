@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Enums\AssessmentAchievement;
-use App\Models\TahfidzProgressRecord;
-use App\Models\TilawahProgressRecord;
+use App\Models\HadistFinalAssessment;
+use App\Models\TahfidzFinalAssessment;
+use App\Models\TilawahFinalAssessment;
 use App\Support\PdfArabicText;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 class ReportPreviewDataBuilder
@@ -26,32 +28,27 @@ class ReportPreviewDataBuilder
     ];
 
     /**
-     * @param  Collection<int, TahfidzProgressRecord>  $progressRecords
+     * @param  Collection<int, TahfidzFinalAssessment>  $finalAssessments
      * @return array<int, array{key: string, label: string, rows: array<int, array<string, mixed>>}>
      */
-    public function buildTahfidz(Collection $progressRecords): array
+    public function buildTahfidz(Collection $finalAssessments): array
     {
         $groups = [];
         $number = 1;
-        $progressRecords = $this->oldestFirst($progressRecords);
+        $finalAssessments = $this->oldestFirst($finalAssessments);
 
-        foreach ($progressRecords->groupBy(
-            fn (TahfidzProgressRecord $record): string => $record->assessment_date->format('Y-m')
-        ) as $monthKey => $monthlyRecords) {
+        foreach ($finalAssessments->groupBy(
+            fn (TahfidzFinalAssessment $assessment): string => $this->effectiveDate($assessment)->format('Y-m')
+        ) as $monthKey => $monthlyAssessments) {
             [$year, $month] = array_map('intval', explode('-', $monthKey));
             $rows = [];
 
-            foreach ($monthlyRecords as $record) {
-                $dailyAchievement = AssessmentAchievement::arabicFor($record->daily_achievement_category);
-                $finalAchievement = AssessmentAchievement::arabicFor(
-                    $record->finalAssessment?->final_achievement_category,
-                );
+            foreach ($monthlyAssessments as $assessment) {
+                $finalAchievement = AssessmentAchievement::arabicFor($assessment->final_achievement_category);
 
                 $rows[] = [
                     'number' => $number++,
-                    'competency' => $this->competencyLabel($record->juz, $record->surah_or_description),
-                    'daily_achievement' => $dailyAchievement,
-                    'daily_achievement_pdf' => PdfArabicText::display($dailyAchievement),
+                    'competency' => $this->tahfidzCompetency($assessment),
                     'final_achievement' => $finalAchievement,
                     'final_achievement_pdf' => PdfArabicText::display($finalAchievement),
                 ];
@@ -68,53 +65,121 @@ class ReportPreviewDataBuilder
     }
 
     /**
-     * @param  Collection<int, TilawahProgressRecord>  $progressRecords
-     * @return array<int, array{competency: string, rows: array<int, array<string, mixed>>}>
+     * @param  Collection<int, TilawahFinalAssessment>  $finalAssessments
+     * @return array<int, array{month_label: string|null, competency: string, rows: array<int, array<string, mixed>>}>
      */
-    public function buildTilawah(Collection $progressRecords): array
+    public function buildTilawah(Collection $finalAssessments): array
     {
         $groups = [];
 
-        foreach ($this->oldestFirst($progressRecords) as $record) {
-            $final = $record->finalAssessment;
-            $fluencyDaily = AssessmentAchievement::arabicFor($record->fluency_achievement_category);
-            $fluencyFinal = AssessmentAchievement::arabicFor($final?->fluency_final_achievement_category);
-            $tajwidDaily = AssessmentAchievement::arabicFor($record->tajwid_achievement_category);
-            $tajwidFinal = AssessmentAchievement::arabicFor($final?->tajwid_final_achievement_category);
-            $makhrajDaily = AssessmentAchievement::arabicFor($record->makhraj_achievement_category);
-            $makhrajFinal = AssessmentAchievement::arabicFor($final?->makhraj_final_achievement_category);
+        foreach ($this->oldestFirst($finalAssessments)->groupBy(
+            fn (TilawahFinalAssessment $assessment): string => $this->effectiveDate($assessment)->format('Y-m')
+        ) as $monthKey => $monthlyAssessments) {
+            [$year, $month] = array_map('intval', explode('-', $monthKey));
+            $monthLabel = 'Bulan '.self::MONTHS[$month].' '.$year;
+
+            foreach ($monthlyAssessments->values() as $index => $assessment) {
+                $fluencyFinal = AssessmentAchievement::arabicFor($assessment->fluency_final_achievement_category);
+                $tajwidFinal = AssessmentAchievement::arabicFor($assessment->tajwid_final_achievement_category);
+                $makhrajFinal = AssessmentAchievement::arabicFor($assessment->makhraj_final_achievement_category);
+
+                $groups[] = [
+                    'month_label' => $index === 0 ? $monthLabel : null,
+                    'competency' => $this->tilawahCompetency($assessment),
+                    'rows' => [
+                        [
+                            'number' => 1,
+                            'component' => 'Kelancaran',
+                            'final_achievement' => $fluencyFinal,
+                            'final_achievement_pdf' => PdfArabicText::display($fluencyFinal),
+                        ],
+                        [
+                            'number' => 2,
+                            'component' => 'Tajwid',
+                            'final_achievement' => $tajwidFinal,
+                            'final_achievement_pdf' => PdfArabicText::display($tajwidFinal),
+                        ],
+                        [
+                            'number' => 3,
+                            'component' => 'Makhraj',
+                            'final_achievement' => $makhrajFinal,
+                            'final_achievement_pdf' => PdfArabicText::display($makhrajFinal),
+                        ],
+                    ],
+                ];
+            }
+        }
+
+        return $groups;
+    }
+
+    /**
+     * @param  Collection<int, HadistFinalAssessment>  $finalAssessments
+     * @return array<int, array{key: string, label: string, rows: array<int, array<string, mixed>>}>
+     */
+    public function buildHadist(Collection $finalAssessments): array
+    {
+        $groups = [];
+        $number = 1;
+        $finalAssessments = $this->oldestFirst($finalAssessments);
+
+        foreach ($finalAssessments->groupBy(
+            fn (HadistFinalAssessment $assessment): string => $this->effectiveDate($assessment)->format('Y-m')
+        ) as $monthKey => $monthlyAssessments) {
+            [$year, $month] = array_map('intval', explode('-', $monthKey));
+            $rows = [];
+
+            foreach ($monthlyAssessments as $assessment) {
+                $finalAchievement = AssessmentAchievement::arabicFor($assessment->final_achievement_category);
+
+                $rows[] = [
+                    'number' => $number++,
+                    'competency' => filled($assessment->hadist_name) ? trim((string) $assessment->hadist_name) : '-',
+                    'final_achievement' => $finalAchievement,
+                    'final_achievement_pdf' => PdfArabicText::display($finalAchievement),
+                ];
+            }
+
             $groups[] = [
-                'competency' => 'Tilawah '.$this->competencyLabel($record->juz, $record->surah_or_description),
-                'rows' => [
-                    [
-                        'number' => 1,
-                        'component' => 'Kelancaran',
-                        'daily_achievement' => $fluencyDaily,
-                        'daily_achievement_pdf' => PdfArabicText::display($fluencyDaily),
-                        'final_achievement' => $fluencyFinal,
-                        'final_achievement_pdf' => PdfArabicText::display($fluencyFinal),
-                    ],
-                    [
-                        'number' => 2,
-                        'component' => 'Tajwid',
-                        'daily_achievement' => $tajwidDaily,
-                        'daily_achievement_pdf' => PdfArabicText::display($tajwidDaily),
-                        'final_achievement' => $tajwidFinal,
-                        'final_achievement_pdf' => PdfArabicText::display($tajwidFinal),
-                    ],
-                    [
-                        'number' => 3,
-                        'component' => 'Makhraj',
-                        'daily_achievement' => $makhrajDaily,
-                        'daily_achievement_pdf' => PdfArabicText::display($makhrajDaily),
-                        'final_achievement' => $makhrajFinal,
-                        'final_achievement_pdf' => PdfArabicText::display($makhrajFinal),
-                    ],
-                ],
+                'key' => $monthKey,
+                'label' => 'Bulan '.self::MONTHS[$month].' '.$year,
+                'rows' => $rows,
             ];
         }
 
         return $groups;
+    }
+
+    private function tahfidzCompetency(TahfidzFinalAssessment $assessment): string
+    {
+        if (filled($assessment->surah_name)) {
+            return trim((string) $assessment->surah_name);
+        }
+
+        if ($assessment->progressRecord !== null) {
+            return $this->competencyLabel(
+                (string) $assessment->progressRecord->juz,
+                $assessment->progressRecord->surah_or_description,
+            );
+        }
+
+        return '-';
+    }
+
+    private function tilawahCompetency(TilawahFinalAssessment $assessment): string
+    {
+        if (filled($assessment->surah_name)) {
+            return trim((string) $assessment->surah_name);
+        }
+
+        if ($assessment->progressRecord !== null) {
+            return 'Tilawah '.$this->competencyLabel(
+                (string) $assessment->progressRecord->juz,
+                $assessment->progressRecord->surah_or_description,
+            );
+        }
+
+        return '-';
     }
 
     private function competencyLabel(string $juz, ?string $description): string
@@ -135,8 +200,20 @@ class ReportPreviewDataBuilder
         return $description === '' ? $juzLabel : $juzLabel.' ('.$description.')';
     }
 
+    private function effectiveDate(TahfidzFinalAssessment|TilawahFinalAssessment|HadistFinalAssessment $assessment): CarbonInterface
+    {
+        $progressDate = $assessment instanceof HadistFinalAssessment
+            ? null
+            : $assessment->progressRecord?->assessment_date;
+
+        return $assessment->assessment_date
+            ?? $progressDate
+            ?? $assessment->created_at
+            ?? now();
+    }
+
     /**
-     * @template TRecord of TahfidzProgressRecord|TilawahProgressRecord
+     * @template TRecord of TahfidzFinalAssessment|TilawahFinalAssessment|HadistFinalAssessment
      *
      * @param  Collection<int, TRecord>  $records
      * @return Collection<int, TRecord>
@@ -144,8 +221,8 @@ class ReportPreviewDataBuilder
     private function oldestFirst(Collection $records): Collection
     {
         return $records
-            ->sortBy(fn (TahfidzProgressRecord|TilawahProgressRecord $record): array => [
-                $record->assessment_date->getTimestamp(),
+            ->sortBy(fn (TahfidzFinalAssessment|TilawahFinalAssessment|HadistFinalAssessment $record): array => [
+                $this->effectiveDate($record)->getTimestamp(),
                 $record->created_at?->getTimestamp() ?? 0,
                 $record->id,
             ])

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as PdfDocument;
+use Illuminate\Support\Facades\File;
 use Symfony\Component\HttpFoundation\Response;
 
 class ReportPdfService
@@ -33,10 +34,20 @@ class ReportPdfService
      */
     public function document(array $data): PdfDocument
     {
-        return Pdf::loadView(self::VIEW, $data)
-            ->setPaper('a4', 'portrait')
-            ->setOption('defaultFont', 'DejaVu Sans')
-            ->setOption('isRemoteEnabled', false)
-            ->setOption('isFontSubsettingEnabled', true);
+        $fontDir = storage_path('fonts');
+        $tempDir = storage_path('app/dompdf-temp');
+        File::ensureDirectoryExists($fontDir);
+        File::ensureDirectoryExists($tempDir);
+
+        return Pdf::setOptions([
+            'defaultFont' => 'DejaVu Sans',
+            'fontDir' => $fontDir,
+            'fontCache' => $fontDir,
+            'tempDir' => $tempDir,
+            'isRemoteEnabled' => false,
+            'isFontSubsettingEnabled' => false,
+        ])
+            ->loadView(self::VIEW, $data)
+            ->setPaper('a4', 'portrait');
     }
 }
