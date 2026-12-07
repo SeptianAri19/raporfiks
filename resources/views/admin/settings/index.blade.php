@@ -117,13 +117,39 @@
                     <select name="active_period_id" class="mt-3 w-full rounded-lg border-outline-variant px-3 py-2.5 text-sm focus:border-primary focus:ring-primary">
                         <option value="">Belum ditentukan</option>
                         @foreach($periods as $period)
-                            <option value="{{ $period->id }}" @selected((string) old('active_period_id', $period->is_active ? $period->id : '') === (string) $period->id)>
+                            <option value="{{ $period->id }}" data-report-date="{{ $period->report_date?->toDateString() ?? '' }}" @selected((string) old('active_period_id', $period->is_active ? $period->id : '') === (string) $period->id)>
                                 {{ $period->academic_year }} — {{ $period->semester }}
                             </option>
                         @endforeach
                     </select>
                     <span class="mt-2 block text-xs leading-5 text-on-surface-variant">Periode aktif menjadi pilihan default untuk input baru dan tidak mengubah riwayat.</span>
                 </label>
+
+                @php
+                    $selectedPeriodForDate = $periods->firstWhere('id', (int) old('active_period_id', $periods->firstWhere('is_active', true)?->id));
+                @endphp
+                <label class="mt-4 block max-w-md">
+                    <span class="text-sm font-semibold">Tanggal Pengesahan Rapor (Periode Terpilih)</span>
+                    <input
+                        id="period_report_date"
+                        type="date"
+                        name="report_date"
+                        value="{{ old('report_date', $selectedPeriodForDate?->report_date?->toDateString() ?? '') }}"
+                        class="mt-1.5 w-full rounded-lg border-outline-variant bg-white px-3 py-2.5 focus:border-primary focus:ring-primary"
+                    >
+                    <span class="mt-2 block text-xs leading-5 text-on-surface-variant">Tanggal resmi yang dicetak pada bagian pengesahan PDF rapor (Boyolali, ...) khusus untuk periode ini.</span>
+                </label>
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        const periodSelect = document.querySelector('select[name="active_period_id"]');
+                        const reportDateInput = document.getElementById('period_report_date');
+                        if (!periodSelect || !reportDateInput) return;
+                        periodSelect.addEventListener('change', () => {
+                            const selected = periodSelect.options[periodSelect.selectedIndex];
+                            reportDateInput.value = selected?.dataset.reportDate || '';
+                        });
+                    });
+                </script>
             </div>
         </section>
 

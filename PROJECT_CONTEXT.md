@@ -144,7 +144,7 @@ Dokumen ini adalah referensi arsitektur, struktur kode, alur bisnis, dan skema d
    - Relasi: `belongsTo(User)`, `belongsToMany(StudentPlacement, 'placement_teacher')`, `hasMany(TahfidzProgressRecord)`, `hasMany(TilawahProgressRecord)`, `hasMany(TahfidzFinalAssessment)`, `hasMany(TilawahFinalAssessment)`.
 
 4. **`academic_periods`** (`App\Models\AcademicPeriod`)
-   - Kolom: `id`, `academic_year`, `semester` (`enum: 'Ganjil', 'Genap'`), `is_active` (boolean, default `false`), `timestamps`. Unique: `['academic_year', 'semester']`.
+   - Kolom: `id`, `academic_year`, `semester` (`enum: 'Ganjil', 'Genap'`), `is_active` (boolean, default `false`), `report_date` (date, nullable — tanggal resmi pengesahan rapor per periode), `timestamps`. Unique: `['academic_year', 'semester']`.
    - Relasi: `hasMany(StudentPlacement)`, `hasMany(ClassAssignment)`.
 
 5. **`class_assignments`** (`App\Models\ClassAssignment`)

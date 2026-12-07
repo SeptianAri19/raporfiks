@@ -113,6 +113,7 @@ class SettingController extends Controller
     {
         $request->validate([
             'active_period_id' => 'nullable|exists:academic_periods,id',
+            'report_date' => 'nullable|date',
             'kepala_sekolah' => 'required|string',
             'nip_kepala_sekolah' => 'nullable|string',
             'nama_sekolah' => 'nullable|string|max:150',
@@ -128,7 +129,14 @@ class SettingController extends Controller
 
             if ($request->filled('active_period_id')) {
                 AcademicPeriod::where('is_active', true)->update(['is_active' => false]);
-                AcademicPeriod::whereKey($request->active_period_id)->update(['is_active' => true]);
+                AcademicPeriod::whereKey($request->active_period_id)->update([
+                    'is_active' => true,
+                    'report_date' => $request->input('report_date') ?: null,
+                ]);
+            } elseif ($request->has('report_date')) {
+                AcademicPeriod::where('is_active', true)->update([
+                    'report_date' => $request->input('report_date') ?: null,
+                ]);
             }
 
             // Simpan data pejabat

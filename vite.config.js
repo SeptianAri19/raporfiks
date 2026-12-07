@@ -7,7 +7,7 @@ export default defineConfig({
     plugins: [
         laravel({
             input: ['resources/css/app.css', 'resources/js/app.js'],
-            refresh: true,
+            refresh: ['resources/views/**', 'routes/**'],
             fonts: [
                 bunny('Inter', {
                     weights: [400, 500, 600],
@@ -18,7 +18,12 @@ export default defineConfig({
     ],
     server: {
         watch: {
-            ignored: ['**/storage/framework/views/**'],
+            ignored: [
+                '**/storage/**',
+                '**/database/**',
+                '**/eraport*',
+                '**/*.sqlite*',
+            ],
         },
     },
 });

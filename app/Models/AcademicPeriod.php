@@ -10,7 +10,10 @@ class AcademicPeriod extends Model
 
     protected function casts(): array
     {
-        return ['is_active' => 'boolean'];
+        return [
+            'is_active' => 'boolean',
+            'report_date' => 'date',
+        ];
     }
 
     public function placements()
